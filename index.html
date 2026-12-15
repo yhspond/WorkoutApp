@@ -320,6 +320,11 @@ dialog:focus,dialog:focus-visible{outline:none}
 .tip{background:var(--acc2);border-radius:16px}
 .lrow{border-color:var(--line)}
 #toast{background:color-mix(in srgb,var(--ink) 92%,transparent);color:var(--bg);font-weight:600;border-radius:14px;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+/* 아이폰 날짜 칸이 옆 칸을 밀거나 높이가 달라지지 않게 */
+.cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.cols>*{min-width:0}
+.fld input[type=date],.fld input[type=time]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;height:46px;line-height:24px;text-align:left}
+.fld input::-webkit-date-and-time-value{text-align:left;margin:0}
 </style>
 </head>
 <body>

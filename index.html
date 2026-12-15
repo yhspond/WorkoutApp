@@ -434,7 +434,8 @@ dialog:focus,dialog:focus-visible{outline:none}
     <div class="lrow"><span>노션 마라톤 기록</span><span id="sNo" style="font-size:14px;color:var(--mute);text-align:right"></span></div>
     <div class="row2"><button class="btn" id="sCopy">백업 복사</button><button class="btn" id="sFile" hidden>백업 파일 저장</button></div>
     <label class="fld" style="margin-top:12px"><span>백업 붙여넣어 가져오기</span><textarea id="sIn" placeholder="다른 기기나 버전에서 '백업 복사'한 내용을 여기에 붙여넣으세요"></textarea></label>
-    <button class="btn" id="sImp">가져오기 (지금 기록에 합치기)</button>
+    <div class="row2"><button class="btn" id="sImp">붙여넣기 가져오기</button><button class="btn" id="sPick">백업 파일 열기</button></div>
+    <input type="file" id="sFileIn" accept=".json,.txt,application/json,text/plain" hidden>
     <p class="note" id="sNote"></p>
     <p class="note">대회 일정은 2026년 12월 기준 마라톤 일정 사이트(마라톤 캘린더, 러닝위키)에서 모은 목록이에요. 날짜·접수는 꼭 공식 홈페이지에서 다시 확인하세요.</p>
   </div>
@@ -1350,11 +1351,24 @@ $('#sFile').onclick = () => {
   a.download = `운동일지-백업-${todayKey()}.json`;
   document.body.appendChild(a); a.click(); a.remove();
 };
-$('#sImp').onclick = () => {
+// 붙여넣을 때 섞이는 글자(줄바꿈, 특수 공백, 둥근 따옴표, 보이지 않는 글자)를 정리해서 읽어요
+function parseBackup(raw) {
+  raw = String(raw || '');
+  const a = raw.indexOf('{'), z = raw.lastIndexOf('}');
+  if (a < 0 || z < a) throw new Error('{ } 없음 · ' + raw.length + '자');
+  const t = raw.slice(a, z + 1);
+  try { return JSON.parse(t); } catch (e) {}
+  const c = t.replace(/[\u201C\u201D\u201E\u201F\u2033\uFF02]/g, '"').replace(/[\u2018\u2019\u201A\u201B\u2032]/g, "'")
+    .replace(/[\u00A0\u2000-\u200A\u202F\u205F\u3000]/g, ' ').replace(/[\u200B-\u200D\u2060\uFEFF\u00AD]/g, '').replace(/[\r\n\t\u2028\u2029]/g, '');
+  try { return JSON.parse(c); } catch (e) {
+    const m = /position (\d+)/.exec(e.message), i = m ? +m[1] : -1;
+    throw new Error(c.length + '자' + (i >= 0 ? ` · ${i}번째 근처 "${c.slice(Math.max(0, i - 12), i + 12)}"` : ''));
+  }
+}
+function importBackup(raw) {
   let o;
-  const raw = $('#sIn').value, a = raw.indexOf('{'), z = raw.lastIndexOf('}');
-  try { o = JSON.parse(raw.slice(a, z + 1)); } catch (e) { toast('백업 내용을 읽지 못했어요. 전체를 그대로 붙여넣어 주세요'); return; }
-  if (!o || typeof o !== 'object') { toast('백업 내용이 아니에요'); return; }
+  try { o = parseBackup(raw); } catch (e) { toast('백업 내용을 읽지 못했어요 (' + e.message + ')', 6000); return false; }
+  if (!o || typeof o !== 'object') { toast('백업 내용이 아니에요'); return false; }
   const byId = (a, b) => { const m = new Map((a || []).map(x => [x.id, x])); (b || []).forEach(x => x && x.id && m.set(x.id, x)); return [...m.values()]; };
   let n = 0;
   if (Array.isArray(o.rt)) { S.rt = byId(S.rt, o.rt); persist('rt'); n += o.rt.length; }
@@ -1370,7 +1384,11 @@ $('#sImp').onclick = () => {
   $('#sIn').value = '';
   toast(`기록 ${n}개를 합쳤어요`);
   renderAll();
-};
+  return true;
+}
+$('#sImp').onclick = () => importBackup($('#sIn').value);
+$('#sPick').onclick = () => $('#sFileIn').click();
+$('#sFileIn').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { importBackup(await f.text()); } catch (er) { toast('파일을 읽지 못했어요'); } e.target.value = ''; };
 $('#bSet').onclick = () => { renderSettings(); $('#dSet').showModal(); };
 $('#sRest').onchange = e => { S.set = { ...S.set, rest: +e.target.value }; persist('set'); };
 $('#sFw').onchange = e => { S.set = { ...S.set, fw: +e.target.value }; persist('set'); renderCal(); };

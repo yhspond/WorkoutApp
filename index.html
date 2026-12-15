@@ -946,10 +946,20 @@ function renderCal() {
   const cal = $('#cal');
   cal.style.setProperty('--rows', weeks);
   cal.innerHTML = html;
-  // 범례: 이번 달에 나온 것
-  const seen = new Map();
-  for (let i = 1; i <= n; i++) for (const e of entriesOf(keyOf(new Date(y, m, i)))) if (!seen.has(e.race ? '대회' : e.key === 'run' ? '러닝' : e.label)) seen.set(e.race ? '대회' : e.key === 'run' ? '러닝' : e.label, e.c);
-  $('#legend').innerHTML = seen.size ? [...seen].map(([l, c]) => `<span><i style="--c:${c}"></i>${esc(l)}</span>`).join('') : '<span>날짜를 눌러 운동을 기록하세요. 루틴마다 다른 색 띠로 표시돼요.</span>';
+  // 이번 달 통계: 부위별로 운동한 날 수 + 러닝 + 대회
+  const ym = keyOf(new Date(y, m, 1)).slice(0, 7);
+  const pd = {}; let runN = 0, runKm = 0, raceN = 0;
+  for (let i = 1; i <= n; i++) {
+    const k = keyOf(new Date(y, m, i));
+    const ps = new Set(); for (const s of logsOf(k)) for (const it of s.items) { const p = EX[it.ex]?.p; if (p) ps.add(p); }
+    for (const p of ps) pd[p] = (pd[p] || 0) + 1;
+    raceN += allRaces().filter(r => r.d === k && ['reg', 'done'].includes(S.rc[r.id]?.st)).length;
+  }
+  for (const r of allRuns()) if (r.d.startsWith(ym)) { runN++; runKm += +r.km || 0; }
+  const st = Object.keys(PARTS).filter(p => pd[p]).sort((a, b) => pd[b] - pd[a]).map(p => `<span><i style="--c:${PARTS[p]}"></i>${p} <b>${pd[p]}일</b></span>`);
+  if (runN) st.push(`<span><i style="--c:${RUN_C}"></i>러닝 <b>${runN}회 · ${runKm.toFixed(1)}km</b></span>`);
+  if (raceN) st.push(`<span><i style="--c:${RACE_C}"></i>대회 <b>${raceN}개</b></span>`);
+  $('#legend').innerHTML = st.length ? st.join('') : '<span>날짜를 눌러 운동을 기록하세요. 이번 달 부위별 통계가 여기에 나와요.</span>';
   renderHeader();
 }
 $('#cal').onclick = e => { const b = e.target.closest('.day'); if (b) openDay(b.dataset.k); };
@@ -974,7 +984,7 @@ function renderDay() {
   for (const r of runs) h += `<button class="sess" data-run="${esc(r.id)}" style="--c:${RUN_C}"><i></i><div><h4>${esc(r.name || '러닝')}</h4><p>${r.km ? r.km + 'km' : ''} ${pace(r.km, r.time) ? '· ' + pace(r.km, r.time) + '/km' : ''}${r.src === 'n' ? ' · 노션' : ''}</p></div><div class="t">${esc(r.time)}</div></button>`;
   if (!h) h = `<p class="empty">아직 기록이 없어요</p>`;
   h += `<div class="sub">루틴으로 시작</div><div class="qs">${S.rt.map(r => `<button data-rt="${esc(r.id)}" style="--c:${r.color}"><i></i>${esc(r.name)}</button>`).join('') || '<span class="note" style="margin:0">운동 탭에서 루틴을 만들면 여기서 한 번에 불러와요</span>'}</div>`;
-  h += `<div class="row2"><button class="btn" id="dyFree">빈 운동 기록</button><button class="btn" id="dyRun">러닝 기록</button></div>`;
+  h += `<div class="row2"><button class="btn" id="dyFree">운동 기록</button><button class="btn" id="dyRun">러닝 기록</button></div>`;
   $('#dayB').innerHTML = h;
   $('#dyFree').onclick = () => openEditor('session', null, k);
   $('#dyRun').onclick = () => openRec(null, { d: k });
@@ -1035,7 +1045,7 @@ $('#edItems').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   const blk = b.closest('.blk'); const i = blk ? +blk.dataset.i : -1;
   if (b.dataset.info) return openInfo(b.dataset.info, false);
-  if (b.dataset.rm != null) { ED.o.items.splice(+b.dataset.rm, 1); return renderEd(); }
+  if (b.dataset.rm != null) { ED.o.items.splice(+b.dataset.rm, 1); autoName(); return renderEd(); }
   if (b.dataset.add != null) { const s = ED.o.items[i].sets; const l = s[s.length - 1] || { a: '', b: '' }; s.push({ a: l.a, b: l.b, ok: false }); return renderEd(); }
   if (b.dataset.del != null) { ED.o.items[i].sets.splice(+b.dataset.del, 1); return renderEd(); }
   if (b.dataset.ck != null) {
@@ -1135,11 +1145,22 @@ $('#pkList').onclick = e => {
   const a = e.target.closest('[data-addex]'); if (a) return addEx(a.dataset.addex);
   const r = e.target.closest('[data-ex]'); if (r) openInfo(r.dataset.ex, true);
 };
+// 운동 기록 이름: 직접 쓰지 않았으면 추가한 운동 이름으로 채워요
+function autoName() {
+  if (ED.mode !== 'session') return;
+  const cur = $('#edName').value.trim();
+  if (cur && cur !== ED.autoNm) return;
+  const ns = [...new Set(ED.o.items.map(it => EX[it.ex]?.n).filter(Boolean))];
+  let nm = ns.join(' · ');
+  if (nm.length > 30) nm = `${ns[0]} 외 ${ns.length - 1}개`;
+  ED.autoNm = nm; ED.o.name = nm; $('#edName').value = nm;
+}
 function addEx(id) {
   const e = EX[id];
   const prev = ED.mode === 'session' ? lastSets(id, ED.o.id) : null;
   const [a, r] = DEF_SET[e.k] || ['', 10];
   ED.o.items.push({ ex: id, sets: prev || [0, 1, 2].map(() => ({ ...setOf(e.k, a, r), ok: false })) });
+  autoName();
   $('#dPick').close(); if ($('#dInfo').open) $('#dInfo').close();
   renderEd(); toast(prev ? `${e.n} 추가 · 지난번 무게를 불러왔어요` : `${e.n} 추가`);
 }

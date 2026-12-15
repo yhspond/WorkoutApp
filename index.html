@@ -204,6 +204,7 @@ tr.ok .ck{background:var(--ok);color:#fff}
 a.lnk{color:var(--acc);font-weight:700;text-decoration:none}
 #toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 84px);transform:translateX(-50%);background:#18181bee;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;max-width:calc(100% - 32px);text-align:center;opacity:0;pointer-events:none;transition:opacity .2s;z-index:100}
 #toast.on{opacity:1}
+#toast[popover]{inset:auto;left:50%;bottom:calc(env(safe-area-inset-bottom) + 84px);margin:0;border:0;overflow:visible;width:max-content}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
 /* ===== 다듬은 디자인 ===== */
@@ -439,7 +440,7 @@ dialog:focus,dialog:focus-visible{outline:none}
   </div>
 </dialog>
 
-<div id="toast" role="status"></div>
+<div id="toast" role="status" popover="manual"></div>
 
 <script>
 {
@@ -462,7 +463,14 @@ const ICON = {
   trash: '<svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>'
 };
 let toastT;
-function toast(msg, ms = 2600) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms); }
+// 열린 창(dialog) 위에도 보이도록 맨 위 층(popover)에 띄워요. 지원하지 않으면 열린 창 안으로 옮겨요
+function toast(msg, ms = 2600) {
+  const t = $('#toast'); t.textContent = msg;
+  if (t.showPopover) { try { if (t.matches(':popover-open')) t.hidePopover(); t.showPopover(); } catch (e) {} }
+  else { const d = [...document.querySelectorAll('dialog[open]')].pop(); (d || document.body).appendChild(t); }
+  t.classList.add('on'); clearTimeout(toastT);
+  toastT = setTimeout(() => { t.classList.remove('on'); setTimeout(() => { if (!t.classList.contains('on') && t.hidePopover) try { t.hidePopover(); } catch (e) {} }, 250); }, ms);
+}
 const closeOn = dlg => dlg.querySelectorAll('[data-close]').forEach(b => b.onclick = () => dlg.close());
 document.querySelectorAll('dialog').forEach(d => {
   closeOn(d);
@@ -1344,7 +1352,8 @@ $('#sFile').onclick = () => {
 };
 $('#sImp').onclick = () => {
   let o;
-  try { o = JSON.parse($('#sIn').value.trim()); } catch (e) { toast('백업 내용을 읽지 못했어요. 전체를 그대로 붙여넣어 주세요'); return; }
+  const raw = $('#sIn').value, a = raw.indexOf('{'), z = raw.lastIndexOf('}');
+  try { o = JSON.parse(raw.slice(a, z + 1)); } catch (e) { toast('백업 내용을 읽지 못했어요. 전체를 그대로 붙여넣어 주세요'); return; }
   if (!o || typeof o !== 'object') { toast('백업 내용이 아니에요'); return; }
   const byId = (a, b) => { const m = new Map((a || []).map(x => [x.id, x])); (b || []).forEach(x => x && x.id && m.set(x.id, x)); return [...m.values()]; };
   let n = 0;

@@ -185,7 +185,7 @@ tr.ok .ck{background:var(--ok);color:#fff}
 .addset{width:100%;height:38px;border-radius:10px;font-size:14px;font-weight:700;color:var(--mute);margin-top:4px}
 .prev{font-size:12px;color:var(--mute);margin-top:4px;text-align:left}
 #rest{position:sticky;bottom:0;z-index:3;margin:0 -16px -16px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);display:flex;align-items:center;gap:10px}
-#rest[hidden]{display:none}
+#rest[hidden],.lrow[hidden]{display:none}
 #rest b{font-size:22px;font-variant-numeric:tabular-nums;min-width:64px}
 #rest .rb{flex:1;height:6px;border-radius:3px;background:color-mix(in srgb,var(--bg) 25%,transparent);overflow:hidden}
 #rest .rb i{display:block;height:100%;background:var(--acc)}
@@ -1221,7 +1221,7 @@ function renderRun() {
     const PBD = [['5K', 5, .3], ['10K', 10, .4], ['하프', 21.0975, .5], ['풀', 42.195, .8]];
     const pbs = PBD.map(([l, km, tol]) => { const c = runs.filter(r => Math.abs(r.km - km) <= tol && tsec(r.time)); c.sort((a, b) => tsec(a.time) - tsec(b.time)); return [l, c[0]]; });
     let h = '';
-    if (SOLO) h += `<div class="banner"><span>단독 버전은 노션과 연결되지 않아요. 노션 기록은 설정의 '백업 가져오기'로 옮겨 올 수 있어요.</span></div>`;
+    if (SOLO) {}
     else if (nState === 'off') h += `<div class="banner"><span>노션 연결을 쓸 수 없는 화면이에요. Claude 앱에서 열면 노션 '러닝(마라톤) 기록' DB를 불러와요.</span></div>`;
     else if (nState === 'err') h += `<div class="banner"><span>노션에서 불러오지 못했어요${NR.length ? ' (저장된 사본 표시 중)' : ''}</span><button id="nRetry">다시 시도</button></div>`;
     else h += `<div class="banner"><span>${nState === 'load' ? '노션에서 불러오는 중…' : `노션 기록 ${NR.length}개${nAt ? ' · 방금 동기화' : ''}`}</span><button id="nRetry">${nState === 'load' ? '' : '동기화'}</button></div>`;
@@ -1235,7 +1235,7 @@ function renderRun() {
     if (Object.keys(shoes).length) h += `<div class="sub">러닝화별 대회 거리</div>` + Object.entries(shoes).sort((a, b) => b[1] - a[1]).map(([s, km]) => `<div class="bar"><span>${esc(s)}</span><div><i style="width:${km / sm * 100}%"></i></div><em>${km.toFixed(0)}km</em></div>`).join('');
     h += `<h2 class="sec">전체 기록 <small>${runs.length}개</small></h2>`;
     h += runs.map(r => `<button class="rec" data-run="${esc(r.id)}"><div><h4><span class="src ${r.src}"></span>${esc(r.name || '러닝')}</h4><p>${r.d.replace(/-/g, '.')} · ${r.km ? r.km + 'km' : ''}${r.place ? ' · ' + esc(r.place) : ''}${r.cad ? ' · ' + esc(r.cad) + 'spm' : ''}</p></div><div><div class="t">${esc(r.time)}</div><div class="pc">${pace(r.km, r.time) ? pace(r.km, r.time) + '/km' : ''}</div></div></button>`).join('') || '<p class="empty">기록이 없어요</p>';
-    h += `<p class="note"><span class="src n"></span>노션 DB 기록 · <span class="src"></span>이 앱에서 남긴 기록</p>`;
+    if (!SOLO) h += `<p class="note"><span class="src n"></span>노션 DB 기록 · <span class="src"></span>이 앱에서 남긴 기록</p>`;
     B.innerHTML = h;
     if ($('#nRetry')) $('#nRetry').onclick = () => syncNotion(true);
   }
@@ -1303,8 +1303,8 @@ function openRec(r, pre) {
   $('#rqSave').hidden = isN;
   $('#rqNotion').checked = !r && !!pre?.notion && !!MCP;
   $('#rqNotion').disabled = !MCP || isN;
-  $('#rqNotion').closest('.lrow').hidden = !!r;
-  $('#rqNote').innerHTML = isN ? (RQ.page.startsWith('https://') ? `노션에 있는 기록이라 노션에서 고쳐요. <a class="lnk" href="${esc(RQ.page)}">노션에서 열기 →</a>` : '노션에 있는 기록이에요.') : !MCP ? '노션 연결은 Claude 앱에서 열었을 때 쓸 수 있어요.' : '대회 기록은 노션에 저장하면 기존 DB와 한곳에서 관리돼요. 훈련 러닝은 이 앱에만 남겨도 돼요.';
+  $('#rqNotion').closest('.lrow').hidden = !!r || SOLO;
+  $('#rqNote').innerHTML = SOLO && !isN ? '' : isN ? (RQ.page.startsWith('https://') ? `노션에 있는 기록이라 노션에서 고쳐요. <a class="lnk" href="${esc(RQ.page)}">노션에서 열기 →</a>` : '노션에 있는 기록이에요.') : !MCP ? '노션 연결은 Claude 앱에서 열었을 때 쓸 수 있어요.' : '대회 기록은 노션에 저장하면 기존 DB와 한곳에서 관리돼요. 훈련 러닝은 이 앱에만 남겨도 돼요.';
   $('#rqDel').hidden = !r || isN; $('#rqDel').dataset.sure = ''; $('#rqDel').textContent = '이 기록 삭제';
   $('#shoes').innerHTML = [...new Set(['호카 클리프톤10', '아식스 노바블라스트6', '써코니 엔돌핀 엘리트', ...allRuns().map(x => x.shoe).filter(Boolean)])].map(s => `<option value="${esc(s)}">`).join('');
   paintPace();
@@ -1331,8 +1331,9 @@ function renderSettings() {
   $('#sDb').textContent = { cloud: 'Claude 계정에 저장 (기기 간 동기화)', local: '이 기기 브라우저에만 저장', err: '동기화 재시도 중', wait: '연결 중…' }[dbState];
   $('#sNo').textContent = SOLO ? '단독 버전은 연결 안 됨' : { ok: `연결됨 · ${NR.length}개`, load: '불러오는 중…', err: '불러오기 실패', off: '이 화면에선 사용 불가', wait: '연결 중…' }[nState];
   if (SOLO) $('#sDb').textContent = '이 아이폰에만 저장';
+  $('#sNo').closest('.lrow').hidden = SOLO;
   $('#sFile').hidden = !SOLO;
-  $('#sNote').textContent = SOLO ? '기록은 이 아이폰에만 있어요. 폰을 바꾸거나 Safari 데이터를 지우면 사라지니 가끔 \'백업 파일 저장\'을 눌러 파일 앱에 보관하세요. Claude 버전에서 \'백업 복사\'한 내용을 붙여넣으면 노션 기록까지 함께 옮겨와요.' : '\'백업 복사\'를 누르면 운동·러닝·대회 기록과 노션 기록 사본까지 복사돼요. 단독 버전에 붙여넣어 옮길 수 있어요.';
+  $('#sNote').textContent = SOLO ? '기록은 이 아이폰에만 있어요. 폰을 바꾸거나 Safari 데이터를 지우면 사라지니 가끔 \'백업 파일 저장\'을 눌러 파일 앱에 보관하세요. 백업 내용을 붙여넣어 가져오면 지금 기록에 합쳐져요(같은 기록은 한 번만 들어가요).' : '\'백업 복사\'를 누르면 운동·러닝·대회 기록과 노션 기록 사본까지 복사돼요. 단독 버전에 붙여넣어 옮길 수 있어요.';
 }
 function backup() { const o = {}; for (const k in S) o[k] = S[k]; if (NR.length) o.nr = NR; o.v = 1; o.at = todayKey(); return JSON.stringify(o); }
 $('#sFile').onclick = () => {

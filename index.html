@@ -651,13 +651,14 @@ const TPL = [
 
 /* ============ 마라톤 대회 (2026.12 기준 수집) ============ */
 // [날짜, 이름, 지역, 거리(|), 접수]
+// [날짜, 이름, 지역, 종목, 접수 메모, 집결지(공개된 것만), 공식 홈페이지(확인된 것만)]
 const RACES = [
   ['2027-01-01', '제11회 새해일출런', '서울', 'H|10K|5K', ''],
   ['2027-01-03', '제19회 전국새해알몸마라톤', '대구', '10K|5K', ''],
-  ['2027-01-10', '제21회 여수해양마라톤', '전남 여수', 'F|H|10K|5K', '선착순 · 12.18 마감'],
-  ['2027-01-10', '전마협 새해 동계 마라톤', '충남 금산', 'H|10K|5K', '선착순 · 12.31 마감'],
+  ['2027-01-10', '제21회 여수해양마라톤', '전남 여수', 'F|H|10K|5K', '선착순 · 12.18 마감', '진남경기장', ''],
+  ['2027-01-10', '전마협 새해 동계 마라톤', '충남 금산', 'H|10K|5K', '선착순 · 12.31 마감', '금산인삼엑스포광장 주차장', ''],
   ['2027-01-10', '제20회 제천 의림지 알몸마라톤', '충북 제천', '7K', '12.31 마감'],
-  ['2027-01-23', '북극곰 마라톤', '서울 영등포', 'H|10K|5K', '선착순 · 1.17 마감'],
+  ['2027-01-23', '북극곰 마라톤', '서울 영등포', 'H|10K|5K', '선착순 · 1.17 마감', '신정교 하부 영롱이 억새구장', ''],
   ['2027-01-24', '스노우 트레일 런 태백', '강원 태백', '트레일', '선착순'],
   ['2027-01-30', '동계훈련마라톤대회', '경기', '32K|H|10K', ''],
   ['2027-01-31', '평창 대관령 알몸마라톤', '강원 평창', '10K|5K', ''],
@@ -667,9 +668,9 @@ const RACES = [
   ['2027-02-20', '희망 청춘 런', '서울 영등포', 'H|10K|5K', '선착순 · 2.11 마감'],
   ['2027-02-20', '낭만러너마라톤', '서울', '32K|H|10K|5K', ''],
   ['2027-02-21', '고구려 마라톤', '서울 성북', 'F|H|32K|10K', '선착순 · 날짜 출처마다 다름(2.21/2.28)'],
-  ['2027-02-27', '희망드림 동계마라톤', '서울 여의도', '32K|H|10K|5K', '선착순'],
+  ['2027-02-27', '희망드림 동계마라톤', '서울 여의도', '32K|H|10K|5K', '선착순', '여의도한강공원 물빛광장', ''],
   ['2027-02-27', '런텐 세종 전국 10K', '세종', '10K|5K', ''],
-  ['2027-02-28', '대구마라톤', '대구', 'F|10K|5K', ''],
+  ['2027-02-28', '대구마라톤', '대구', 'F|10K|5K', '', '국채보상운동기념공원', ''],
   ['2027-02-28', '경기수원국제하프마라톤', '경기 수원', 'H|10K|5K', ''],
   ['2027-02-28', '정읍동학마라톤', '전북 정읍', 'F|30K|10K|5K', '선착순 · 1.20 마감'],
   ['2027-02-28', '전북 3.1절 마라톤', '전북 전주', '31K|H|10K|5K', '선착순 · 12.17 마감'],
@@ -678,14 +679,14 @@ const RACES = [
   ['2027-03-07', '무주반딧불 하프마라톤', '전북 무주', 'H|10K|5K', '선착순 · 1.31 마감'],
   ['2027-03-07', '부천국제10km로드레이스', '경기 부천', '10K', '선착순 · 1.6 마감'],
   ['2027-03-07', '제15회 안중근 평화 마라톤', '서울', 'H|10K|5K', ''],
-  ['2027-03-13', '금산 인삼 웰빙 마라톤', '충남 금산', 'H|10K|5K', '선착순 · 1.31 마감'],
+  ['2027-03-13', '금산 인삼 웰빙 마라톤', '충남 금산', 'H|10K|5K', '선착순 · 1.31 마감', '금산인삼엑스포광장 주차장', ''],
   ['2027-03-13', '제21회 창녕부곡온천마라톤', '경남 창녕', 'H|10K|5K', ''],
   ['2027-03-14', '산불예방 남산 우정마라톤', '서울 중구', '15K', '3.10 마감'],
   ['2027-03-14', '제28회 이천 도자기 마라톤', '경기 이천', 'H|10K', '선착순 · 2.28 마감'],
   ['2027-03-14', '청춘레이스', '서울 성북', 'H|10K|5K', '선착순 · 3.7 마감'],
   ['2027-03-14', '부산다대포마라톤', '부산', 'H|10K|5K', ''],
   ['2027-03-20', '포항철강마라톤', '경북 포항', '10K|5K', ''],
-  ['2027-03-21', '서울마라톤 (동아마라톤)', '서울 광화문', 'F|10K', '국내 접수 마감'],
+  ['2027-03-21', '서울마라톤 (동아마라톤)', '서울 광화문', 'F|10K', '국내 접수 마감', '', 'https://seoul-marathon.com/'],
   ['2027-03-21', '아산희망나눔 마라톤', '충남 아산', '10K|5K', ''],
   ['2027-03-27', '제12회 김대중 평화 마라톤', '서울', 'H|10K|5K', ''],
   ['2027-03-27', '제24회 태화강 국제 마라톤', '울산', 'F|H|10K|5K', ''],
@@ -694,7 +695,7 @@ const RACES = [
   ['2027-03-28', '영광 광풍마라톤', '전남 영광', 'H|10K|5K', '선착순 · 12.31 마감'],
   ['2027-04-03', '버닝런', '서울', '10K|7K|5K', ''],
   ['2027-04-04', '영주소백산마라톤', '경북 영주', 'F|H|10K|5K', ''],
-  ['2027-04-10', '제16회 양천마라톤', '서울 양천', 'H|10K|5K', ''],
+  ['2027-04-10', '제16회 양천마라톤', '서울 양천', 'H|10K|5K', '', '', 'https://ycrun.com/'],
   ['2027-04-10', '월드런 마라톤 페스타', '충남', 'F|H|10K', ''],
   ['2027-04-11', '인천 K-마라톤', '인천', 'F|10K|5K', ''],
   ['2027-04-11', '안양천 벚꽃 마라톤', '서울', 'H|10K|5K', ''],
@@ -713,7 +714,7 @@ const RACES = [
   ['2027-10-09', '천안삼거리 흥타령울트라', '충남 천안', '울트라', ''],
   ['2027-10-16', '경포마라톤', '강원 강릉', 'H|10K', ''],
   ['2027-11-13', '글로벌 6K 포 워터 대구', '대구', '6K', '선착순']
-].map(r => ({ id: 'r' + r[0].replace(/-/g, '') + r[1].replace(/[^가-힣A-Za-z0-9]/g, '').slice(0, 8), d: r[0], n: r[1], r: r[2], k: r[3] ? r[3].split('|') : [], reg: r[4] }));
+].map(r => ({ id: 'r' + r[0].replace(/-/g, '') + r[1].replace(/[^가-힣A-Za-z0-9]/g, '').slice(0, 8), d: r[0], n: r[1], r: r[2], k: r[3] ? r[3].split('|') : [], reg: r[4], v: r[5] || '', u: r[6] || '' }));
 const DN = { F: '풀', H: '하프' };
 const dname = k => DN[k] || k;
 
@@ -1331,6 +1332,8 @@ $('#runBody').addEventListener('click', e => {
 
 /* 대회 상세 */
 let RC = null;
+// 'seoul-marathon.com'처럼 적어도 열리게 https://를 붙여요
+const webUrl = u => { u = String(u || '').trim(); return !u ? '' : /^https?:\/\//i.test(u) ? u : 'https://' + u; };
 function openRace(id) {
   const r = id ? raceById(id) : null;
   RC = { id, custom: !r || S.cr.some(x => x.id === id), st: { ...(S.rc[id] || {}) } };
@@ -1338,15 +1341,17 @@ function openRace(id) {
   const stBtns = [['', '없음'], ['like', '관심'], ['reg', '접수 완료'], ['done', '완주']].map(([v, l]) => `<button data-v="${v}" aria-pressed="${(RC.st.st || '') === v}">${l}</button>`).join('');
   let h = '';
   if (r && !RC.custom) {
-    h += `<h3 style="margin:0;font-size:22px">${esc(r.n)}</h3><p class="note" style="margin:4px 0 0;font-size:15px">${r.d.replace(/-/g, '.')} (${WD[parseKey(r.d).getDay()]}) · ${esc(r.r)} · <b style="color:var(--acc)">${dday(r.d)}</b></p>
+    const v = RC.st.venue || r.v, u = webUrl(RC.st.url || r.u);
+    h += `<h3 style="margin:0;font-size:22px">${esc(r.n)}</h3><p class="note" style="margin:4px 0 0;font-size:15px">${r.d.replace(/-/g, '.')} (${WD[parseKey(r.d).getDay()]}) · ${esc(r.r)}${v ? ' · ' + esc(v) : ''} · <b style="color:var(--acc)">${dday(r.d)}</b></p>
     <div class="kv"><div><small>종목</small><b>${r.k.map(dname).join('·') || '-'}</b></div><div style="grid-column:span 2"><small>접수</small><b style="font-size:14px">${esc(r.reg || '공식 홈페이지 확인')}</b></div></div>
-    <p><a class="lnk" href="https://search.naver.com/search.naver?query=${encodeURIComponent(r.n + ' ' + r.d.slice(0, 4))}">네이버에서 공식 일정·접수 확인 →</a></p>`;
+    <p>${u ? `<a class="btn pri" style="display:flex;text-decoration:none" href="${esc(u)}" target="_blank" rel="noopener">공식 홈페이지 열기 →</a>` : ''}<a class="lnk" style="display:inline-block;margin-top:${u ? 12 : 0}px" href="https://search.naver.com/search.naver?query=${encodeURIComponent(r.n + ' ' + r.d.slice(0, 4))}" target="_blank" rel="noopener">${u ? '네이버에서 일정·접수 더 찾아보기 →' : '네이버에서 공식 일정·접수 확인 →'}</a></p>`;
   } else {
-    h += `<label class="fld"><span>대회 이름</span><input id="rcN" value="${esc(r?.n || '')}" placeholder="예: 2027 JTBC 마라톤"></label><div class="cols"><label class="fld"><span>날짜</span><input id="rcD" type="date" value="${esc(r?.d || '')}"></label><label class="fld"><span>지역</span><input id="rcR" value="${esc(r?.r || '')}" placeholder="서울"></label></div><label class="fld"><span>종목 (쉼표로)</span><input id="rcK" value="${esc(r ? r.k.map(dname).join(', ') : '')}" placeholder="풀, 하프, 10K"></label><label class="fld"><span>접수 메모</span><input id="rcG" value="${esc(r?.reg || '')}" placeholder="추첨 · 6월 접수"></label>`;
+    h += `<label class="fld"><span>대회 이름</span><input id="rcN" value="${esc(r?.n || '')}" placeholder="예: 2027 JTBC 마라톤"></label><div class="cols"><label class="fld"><span>날짜</span><input id="rcD" type="date" value="${esc(r?.d || '')}"></label><label class="fld"><span>지역</span><input id="rcR" value="${esc(r?.r || '')}" placeholder="서울"></label></div><label class="fld"><span>집결지</span><input id="rcV" value="${esc(r?.v || '')}" placeholder="예: 여의도한강공원 물빛광장"></label><label class="fld"><span>공식 홈페이지</span><input id="rcU" inputmode="url" value="${esc(r?.u || '')}" placeholder="예: seoul-marathon.com"></label>${r?.u ? `<p><a class="lnk" href="${esc(webUrl(r.u))}" target="_blank" rel="noopener">공식 홈페이지 열기 →</a></p>` : ''}<label class="fld"><span>종목 (쉼표로)</span><input id="rcK" value="${esc(r ? r.k.map(dname).join(', ') : '')}" placeholder="풀, 하프, 10K"></label><label class="fld"><span>접수 메모</span><input id="rcG" value="${esc(r?.reg || '')}" placeholder="추첨 · 6월 접수"></label>`;
   }
   h += `<div class="sub">내 상태</div><div class="seg" id="rcSt">${stBtns}</div>
   <div class="cols" style="margin-top:12px"><label class="fld"><span>신청 종목</span><input id="rcEv" value="${esc(RC.st.ev || '')}" placeholder="10K"></label><label class="fld"><span>목표 기록</span><input id="rcGoal" value="${esc(RC.st.goal || '')}" placeholder="55:00"></label></div>
   <label class="fld"><span>메모 (배번, 집결지, 교통 등)</span><textarea id="rcMemo">${esc(RC.st.memo || '')}</textarea></label>
+  ${r && !RC.custom ? `<div class="cols"><label class="fld"><span>집결지 직접 입력</span><input id="rcStV" value="${esc(RC.st.venue || '')}" placeholder="${esc(r.v || '공개되면 입력')}"></label><label class="fld"><span>홈페이지 직접 입력</span><input id="rcStU" inputmode="url" value="${esc(RC.st.url || '')}" placeholder="${esc(r.u ? r.u.replace(/^https?:\/\//, '').replace(/\/$/, '') : '주소 입력')}"></label></div>` : ''}
   <div id="rcDone"></div>`;
   if (RC.custom && r) h += `<button class="btn del" id="rcDel" style="margin-top:8px">직접 추가한 대회 삭제</button>`;
   $('#rcB').innerHTML = h;
@@ -1361,13 +1366,14 @@ function rcSave(keepOpen) {
     const n = $('#rcN').value.trim(), d = $('#rcD').value;
     if (!n || !d) { toast('대회 이름과 날짜를 넣어 주세요'); return false; }
     const k = $('#rcK').value.split(',').map(s => s.trim()).filter(Boolean).map(s => s === '풀' ? 'F' : s === '하프' ? 'H' : s.toUpperCase());
-    const obj = { id: RC.id || 'c' + uid(), d, n, r: $('#rcR').value.trim(), k, reg: $('#rcG').value.trim() };
+    const obj = { id: RC.id || 'c' + uid(), d, n, r: $('#rcR').value.trim(), k, reg: $('#rcG').value.trim(), v: $('#rcV').value.trim(), u: $('#rcU').value.trim() };
     RC.id = obj.id;
     S.cr = [...S.cr.filter(x => x.id !== obj.id), obj]; persist('cr');
   }
   const st = { ...RC.st, ev: $('#rcEv').value.trim(), goal: $('#rcGoal').value.trim(), memo: $('#rcMemo').value.trim() };
+  if ($('#rcStV')) { st.venue = $('#rcStV').value.trim(); st.url = $('#rcStU').value.trim(); }
   const n = { ...S.rc };
-  if (st.st) n[RC.id] = st; else delete n[RC.id];
+  if (st.st || st.venue || st.url) n[RC.id] = st; else delete n[RC.id];
   S.rc = n; persist('rc');
   if (!keepOpen) { $('#dRace').close(); toast('저장했어요'); }
   renderAll(); if ($('#dDay').open) renderDay();

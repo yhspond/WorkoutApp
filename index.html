@@ -398,6 +398,19 @@ dialog:focus,dialog:focus-visible{outline:none}
   </div>
 </dialog>
 
+<dialog id="dCx">
+  <div class="dh"><button class="l" data-close>취소</button><h2>운동 직접 추가</h2><button class="r" id="cxSave">추가</button></div>
+  <div class="body">
+    <label class="fld"><span>운동 이름</span><input id="cxName" maxlength="30" placeholder="예: 튜빙 이두 컬"></label>
+    <div class="sub" style="margin-top:4px">부위</div>
+    <div class="chips" id="cxPart" style="flex-wrap:wrap;padding-top:0"></div>
+    <div class="sub">기록 방식</div>
+    <div class="chips" id="cxKind" style="flex-wrap:wrap;padding-top:0"></div>
+    <label class="fld" style="margin-top:12px"><span>도구 (선택)</span><input id="cxEq" maxlength="20" placeholder="예: 튜빙 밴드"></label>
+    <p class="note">직접 추가한 운동은 이 아이폰에 저장되고, 다음부터 운동 검색에 나와요.</p>
+  </div>
+</dialog>
+
 <dialog id="dInfo">
   <div class="dh"><button class="l xb" data-close aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M17 7 7 17M7 7l10 10"/></svg></button><h2 id="inT"></h2><span></span></div>
   <div class="body info" id="inB"></div>
@@ -705,7 +718,7 @@ const DN = { F: '풀', H: '하프' };
 const dname = k => DN[k] || k;
 
 /* ============ 저장소 (클라우드 db + 이 기기 사본) ============ */
-// 키: rt(루틴) run(러닝 기록) rc(대회 상태) cr(직접 추가 대회) set(설정) lg-YYYY-MM(월별 운동 기록)
+// 키: rt(루틴) run(러닝 기록) rc(대회 상태) cr(직접 추가 대회) cx(직접 추가 운동) set(설정) lg-YYYY-MM(월별 운동 기록)
 const S = { rt: [], run: [], rc: {}, cr: [], set: { rest: 90, fw: 0 } };
 const lsGet = k => { try { const v = localStorage.getItem('wk.' + k); return v ? JSON.parse(v) : null; } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem('wk.' + k, JSON.stringify(v)); } catch (e) {} };
@@ -716,6 +729,17 @@ try {
   }
 } catch (e) {}
 S.set = { rest: 90, fw: 0, ...(S.set || {}) };
+// 직접 추가한 운동(cx)을 운동 사전에 합쳐요
+const CX_POSE = { 전신: 'jack', 가슴: 'pushup', 등: 'row', 하체: 'squat', 어깨: 'press', 팔: 'curl', 코어: 'plank', 유산소: 'run' };
+function loadCx() {
+  if (!Array.isArray(S.cx)) S.cx = [];
+  for (const c of S.cx) {
+    if (!c || !c.id || !c.n) continue;
+    const e = { id: c.id, n: c.n, en: '직접 추가한 운동', p: PARTS[c.p] ? c.p : '전신', pose: CX_POSE[c.p] || 'jack', k: KIND[c.k] ? c.k : 'w', eq: c.eq || '직접 추가', st: [], tip: '목록에 없어서 직접 추가한 운동이에요.', al: '', g: '', custom: true };
+    if (EX[c.id]) Object.assign(EX[c.id], e); else { EX[c.id] = e; EXR.push(e); }
+  }
+}
+loadCx();
 let DB = null, COL = null, dbState = 'wait';
 const pend = new Set(); let pendT;
 function persist(k) {
@@ -743,6 +767,7 @@ async function initDb() {
     for (const d of snap.docs) { const v = d.data(); if (v && v.k) remote[v.k] = v.j; }
     for (const k in remote) { try { S[k] = JSON.parse(remote[k]); lsSet(k, S[k]); } catch (e) {} }
     S.set = { rest: 90, fw: 0, ...(S.set || {}) };
+    loadCx();
     DB = db; dbState = 'cloud';
     if (!snap.metadata?.fromCache) for (const k in S) if (!(k in remote) && hasData(S[k])) pend.add(k);
     flush();
@@ -1114,7 +1139,7 @@ $('#restSkip').onclick = stopRest;
 
 /* ============ 운동 목록 · 검색 ============ */
 const norm = s => s.toLowerCase().replace(/\s/g, '');
-function exFilter(q, part, gear) { const nq = norm(q || ''); return EXR.filter(e => (!part || e.p === part) && (!gear || e.g.includes(gear)) && (!nq || norm(e.n + e.en + e.p + e.al + e.eq + e.g).includes(nq))); }
+function exFilter(q, part, gear) { const nq = norm(q || ''); return EXR.filter(e => (!part || e.p === part) && (!gear || e.g.includes(gear) || e.custom) && (!nq || norm(e.n + e.en + e.p + e.al + e.eq + e.g).includes(nq))); }
 const gearChips = sel => `<button data-g="" aria-pressed="${!sel}">모든 도구</button>` + GEAR.map(g => `<button data-g="${g}" aria-pressed="${sel === g}">${g}</button>`).join('');
 function exRows(list, addBtn) {
   return list.map(e => `<div class="ex" data-ex="${e.id}" role="button" tabindex="0"><span class="pic">${fig(e.pose)}</span><div><h4>${esc(e.n)}</h4><p><span class="tag" style="--c:${PARTS[e.p]}">${e.p}</span>${esc(e.eq)}</p></div>${addBtn ? `<button class="plus" data-addex="${e.id}" aria-label="${esc(e.n)} 추가">${ICON.plus}</button>` : '<span></span>'}</div>`).join('') || '<p class="empty">찾는 운동이 없어요</p>';
@@ -1151,11 +1176,17 @@ $('#tplList').onclick = e => {
 
 /* 운동 선택 */
 function openPick() { $('#pkQ').value = ''; pkPart = ''; pkGear = exGear; renderPick(); $('#dPick').showModal(); }
-function renderPick() { $('#pkGear').innerHTML = gearChips(pkGear); $('#pkParts').innerHTML = partChips(pkPart); $('#pkList').innerHTML = exRows(exFilter($('#pkQ').value, pkPart, pkGear), true); }
+function renderPick() {
+  const q = $('#pkQ').value.trim();
+  $('#pkGear').innerHTML = gearChips(pkGear); $('#pkParts').innerHTML = partChips(pkPart);
+  const list = exFilter(q, pkPart, pkGear);
+  $('#pkList').innerHTML = (list.length ? exRows(list, true) : '') + `<button class="btn" id="pkCx" style="margin-top:12px">${ICON.plus}${q ? `'${esc(q)}' 직접 추가` : '목록에 없는 운동 직접 추가'}</button>`;
+}
 $('#pkGear').onclick = e => { const b = e.target.closest('[data-g]'); if (b) { pkGear = b.dataset.g; renderPick(); } };
 $('#pkQ').oninput = renderPick;
 $('#pkParts').onclick = e => { const b = e.target.closest('[data-p]'); if (b) { pkPart = b.dataset.p; renderPick(); } };
 $('#pkList').onclick = e => {
+  if (e.target.closest('#pkCx')) return openCx($('#pkQ').value.trim() || (ED?.mode === 'session' && ED.o.items.length === 0 ? $('#edName').value.trim() : ''));
   const a = e.target.closest('[data-addex]'); if (a) return addEx(a.dataset.addex);
   const r = e.target.closest('[data-ex]'); if (r) openInfo(r.dataset.ex, true);
 };
@@ -1178,6 +1209,31 @@ function addEx(id) {
   $('#dPick').close(); if ($('#dInfo').open) $('#dInfo').close();
   renderEd(); toast(prev ? `${e.n} 추가 · 지난번 무게를 불러왔어요` : `${e.n} 추가`);
 }
+
+/* 운동 직접 추가 */
+let CX = null;
+const CX_KIND = [['w', '무게 · 횟수'], ['b', '횟수'], ['t', '시간(초)'], ['c', '시간(분) · km']];
+function openCx(name) {
+  CX = { p: pkPart || '', k: 'w' };
+  $('#cxName').value = name || ''; $('#cxEq').value = '';
+  paintCx(); $('#dCx').showModal();
+}
+function paintCx() {
+  $('#cxPart').innerHTML = Object.keys(PARTS).map(p => `<button data-p="${p}" aria-pressed="${CX.p === p}">${p}</button>`).join('');
+  $('#cxKind').innerHTML = CX_KIND.map(([k, l]) => `<button data-k="${k}" aria-pressed="${CX.k === k}">${l}</button>`).join('');
+}
+$('#cxPart').onclick = e => { const b = e.target.closest('[data-p]'); if (b) { CX.p = b.dataset.p; paintCx(); } };
+$('#cxKind').onclick = e => { const b = e.target.closest('[data-k]'); if (b) { CX.k = b.dataset.k; paintCx(); } };
+$('#cxSave').onclick = () => {
+  const n = $('#cxName').value.trim();
+  if (!n) { toast('운동 이름을 넣어 주세요'); return; }
+  if (!CX.p) { toast('부위를 골라 주세요'); return; }
+  const same = EXR.find(e => norm(e.n) === norm(n));
+  if (same) { $('#dCx').close(); addEx(same.id); return; }
+  const c = { id: 'cx' + uid(), n, p: CX.p, k: CX.k, eq: $('#cxEq').value.trim() };
+  S.cx = [...(S.cx || []), c]; persist('cx'); loadCx();
+  $('#dCx').close(); addEx(c.id); renderEx();
+};
 
 /* 운동 설명 */
 function openInfo(id, canAdd) {
@@ -1378,6 +1434,7 @@ function importBackup(raw) {
   let n = 0;
   if (Array.isArray(o.rt)) { S.rt = byId(S.rt, o.rt); persist('rt'); n += o.rt.length; }
   if (Array.isArray(o.cr)) { S.cr = byId(S.cr, o.cr); persist('cr'); }
+  if (Array.isArray(o.cx)) { S.cx = byId(S.cx, o.cx); persist('cx'); loadCx(); }
   if (o.rc && typeof o.rc === 'object') { S.rc = { ...S.rc, ...o.rc }; persist('rc'); }
   const runs = [...(Array.isArray(o.run) ? o.run : []), ...(SOLO && Array.isArray(o.nr) ? o.nr.map(r => ({ ...r, src: 'l' })) : [])];
   if (runs.length) { S.run = byId(S.run, runs.filter(r => r && r.d)); persist('run'); n += runs.length; }

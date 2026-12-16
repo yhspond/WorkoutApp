@@ -228,9 +228,9 @@ header{background:var(--bg)}
 .dn{font-size:12.5px;font-weight:600;width:24px;height:24px;border-radius:12px;margin-left:4px}
 .dn.w0{color:var(--sun)}.dn.w6{color:var(--sat)}
 .day.today .dn{background:var(--acc);color:#fff;font-weight:800;box-shadow:0 3px 10px rgba(255,90,54,.35)}
-.band{height:18px;line-height:18px;font-size:11px;font-weight:700;border-radius:5px;margin:0 3px;padding:0 5px;background:var(--c);color:#fff;box-shadow:none}
+.band{height:18px;line-height:18px;font-size:11px;font-weight:700;letter-spacing:-.03em;border-radius:5px;margin:0 2px;padding:0 3px;background:var(--c);color:#fff;box-shadow:none}
 .band.l{box-shadow:none;color:transparent}
-.band.race{background:var(--c);color:#fff;box-shadow:none;padding-left:5px}
+.band.race{background:var(--c);color:#fff;box-shadow:none;padding-left:3px}
 .band.race.l{color:transparent}
 .more{font-size:10px;font-weight:600;padding-left:6px}
 .legend{gap:6px;padding:10px 2px 0}
@@ -890,6 +890,7 @@ function showTab(t) {
   document.querySelectorAll('#tabs button').forEach(b => { if (b.dataset.t === t) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   if (location.hash.slice(1) !== t) history.replaceState(null, '', '#' + t);
   renderHeader();
+  if (t === 'calendar') fitBands();
 }
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => showTab(b.dataset.t));
 window.addEventListener('hashchange', () => showTab(location.hash.slice(1)));
@@ -942,6 +943,16 @@ function entriesOf(k) {
   if (runs.length) out.push({ key: 'run', label: runs.map(r => (r.km ? r.km + 'K' : '러닝')).join('·'), c: RUN_C });
   return out;
 }
+// 달력 띠 글자가 칸보다 길면 글자를 조금씩 줄여 '케틀벨 스윙' 정도는 다 보이게 함
+function fitBands() {
+  for (const b of document.querySelectorAll('#cal .band:not(.l):not(.gap)')) {
+    b.style.fontSize = '';
+    if (!b.clientWidth) continue;
+    let f = parseFloat(getComputedStyle(b).fontSize);
+    while (b.scrollWidth > b.clientWidth && f > 8.5) { f -= .5; b.style.fontSize = f + 'px'; }
+  }
+}
+addEventListener('resize', () => { if (tab === 'calendar') fitBands(); });
 function renderCal() {
   const y = cur.getFullYear(), m = cur.getMonth(), fw = +S.set.fw;
   $('#wk').innerHTML = Array.from({ length: 7 }, (_, i) => { const w = (i + fw) % 7; return `<span class="w${w}">${WD[w]}</span>`; }).join('');
@@ -985,6 +996,7 @@ function renderCal() {
   const cal = $('#cal');
   cal.style.setProperty('--rows', weeks);
   cal.innerHTML = html;
+  fitBands();
   // 이번 달 통계: 부위별로 운동한 날 수 + 러닝 + 대회
   const ym = keyOf(new Date(y, m, 1)).slice(0, 7);
   const pd = {}; let runN = 0, runKm = 0, raceN = 0;

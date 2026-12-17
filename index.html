@@ -651,6 +651,8 @@ const TPL = [
 
 /* ============ 마라톤 대회 (2026.12 기준 수집) ============ */
 // [날짜, 이름, 지역, 거리(|), 접수]
+// 대회 목록을 고칠 때마다 RACES_AT도 그 날짜로 바꿔요 (러닝 탭 대회 목록 위에 표시)
+const RACES_AT = '2026-12-16';
 // [날짜, 이름, 지역, 종목, 접수 메모, 집결지, 공식 홈페이지] — 집결지·홈페이지는 마라톤GO(2026.12.16 기준)
 const RACES = [
   ['2027-01-01', '제11회 새해일출런', '서울', 'H|10K|5K', '', '신정교하부육상트랙구장', 'http://www.xn--zl2bt5ndwfh3g20k.kr/'],
@@ -1278,13 +1280,13 @@ function renderRun() {
     const months = [...new Set(all.map(r => r.d.slice(0, 7)))];
     const DK = [['', '전체'], ['F', '풀'], ['H', '하프'], ['10K', '10K'], ['5K', '5K'], ['트레일', '트레일']];
     let list = all.filter(r => (!rMonth || r.d.startsWith(rMonth)) && (!rDist || r.k.includes(rDist) || (rDist === '트레일' && r.k.some(k => /트레일|울트라/.test(k)))) && (!rQ || norm(r.n + r.r).includes(norm(rQ))));
-    let h = `<div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="rQ" type="search" placeholder="대회 이름·지역 검색" value="${esc(rQ)}" autocomplete="off"></div>
+    let h = `<p class="note" style="margin:12px 2px 8px">대회 목록 최근 업데이트 <b>${RACES_AT.replace(/-/g, '.')}</b> · ${RACES.length}개</p><div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="rQ" type="search" placeholder="대회 이름·지역 검색" value="${esc(rQ)}" autocomplete="off"></div>
     <div class="chips" id="rDist">${DK.map(([v, l]) => `<button data-v="${v}" aria-pressed="${rDist === v}">${l}</button>`).join('')}</div>
     <div class="chips" id="rMon" style="padding-top:2px"><button data-v="" aria-pressed="${!rMonth}">모든 달</button>${months.map(m => `<button data-v="${m}" aria-pressed="${rMonth === m}">${m.slice(2, 4)}년 ${+m.slice(5)}월</button>`).join('')}</div>`;
     let lastM = '';
     for (const r of list) { const m = r.d.slice(0, 7); if (m !== lastM) { h += `<div class="mon">${m.slice(0, 4)}년 ${+m.slice(5)}월</div>`; lastM = m; } h += raceRow(r); }
     if (!list.length) h += '<p class="empty">조건에 맞는 대회가 없어요</p>';
-    h += `<p class="note">2026년 12월에 마라톤 일정 사이트에서 모은 목록이에요. 일정과 접수는 공식 홈페이지에서 꼭 확인하세요. 없는 대회는 오른쪽 위 + 로 추가할 수 있어요.</p>`;
+    h += `<p class="note">${RACES_AT.replace(/-/g, '.')}에 마라톤 일정 사이트에서 모은 목록이에요. 일정과 접수는 공식 홈페이지에서 꼭 확인하세요. 없는 대회는 오른쪽 위 + 로 추가할 수 있어요.</p>`;
     B.innerHTML = h;
     const q = $('#rQ'); q.oninput = () => { rQ = q.value; const p = q.selectionStart; renderRun(); const n = $('#rQ'); n.focus(); n.setSelectionRange(p, p); };
     $('#rDist').onclick = e => { const b = e.target.closest('[data-v]'); if (b) { rDist = b.dataset.v; renderRun(); } };

@@ -51,7 +51,7 @@ main{flex:1;min-height:0;position:relative}
 .band{--c:#888;height:16px;line-height:16px;font-size:10.5px;font-weight:700;color:#fff;background:var(--c);margin:0 2px;padding:0 4px;border-radius:4px;white-space:nowrap;overflow:hidden;text-overflow:clip}
 .band.l{margin-left:0;border-top-left-radius:0;border-bottom-left-radius:0;color:transparent}
 .band.r{margin-right:0;border-top-right-radius:0;border-bottom-right-radius:0}
-.band.race{background:transparent;color:var(--c);box-shadow:inset 0 0 0 1.5px var(--c)}
+.band.rband{background:transparent;color:var(--c);box-shadow:inset 0 0 0 1.5px var(--c)}
 .band.gap{visibility:hidden}
 .more{font-size:10px;color:var(--mute);padding-left:4px;line-height:12px}
 .legend{display:flex;gap:10px;flex-wrap:nowrap;overflow-x:auto;padding:8px 6px 2px;font-size:12px;color:var(--mute);scrollbar-width:none}
@@ -230,8 +230,8 @@ header{background:var(--bg)}
 .day.today .dn{background:var(--acc);color:#fff;font-weight:800;box-shadow:0 3px 10px rgba(255,90,54,.35)}
 .band{height:18px;line-height:18px;font-size:11px;font-weight:700;letter-spacing:-.03em;border-radius:5px;margin:0 2px;padding:0 3px;background:var(--c);color:#fff;box-shadow:none}
 .band.l{box-shadow:none;color:transparent}
-.band.race{background:var(--c);color:#fff;box-shadow:none;padding-left:3px}
-.band.race.l{color:transparent}
+.band.rband{background:var(--c);color:#fff;box-shadow:none;padding-left:3px}
+.band.rband.l{color:transparent}
 .more{font-size:10px;font-weight:600;padding-left:6px}
 .legend{gap:6px;padding:10px 2px 0}
 .legend span{flex:none;background:var(--panel);border-radius:999px;padding:4px 10px 4px 8px;box-shadow:inset 0 0 0 1px var(--line);color:var(--ink);font-weight:500}
@@ -936,9 +936,11 @@ $('#bAdd').onclick = () => {
 };
 
 /* ============ 달력 ============ */
+// 달력 띠용 짧은 대회 이름: '제15회 안중근 평화 마라톤' → '안중근 평화', '부산다대포마라톤' → '부산다대포'
+const shortRace = n => n.replace(/\s*\(.*?\)\s*/g, ' ').replace(/^(\d{4}\s*)?(제\s*\d+\s*회\s*)?(\d{4}\s*)?/, '').replace(/\s*(국제)?\s*(마라톤|하프\s*마라톤|마라톤\s*대회|마라톤대회|대회)$/, '').trim() || n;
 function entriesOf(k) {
   const out = [];
-  for (const r of allRaces()) { const st = S.rc[r.id]?.st; if (r.d === k && (st === 'reg' || st === 'done')) out.push({ key: 'race:' + r.id, label: r.n, c: RACE_C, race: true }); }
+  for (const r of allRaces()) { const st = S.rc[r.id]?.st; if (r.d === k && (st === 'reg' || st === 'done')) out.push({ key: 'race:' + r.id, label: shortRace(r.n), c: RACE_C, race: true }); }
   for (const s of logsOf(k)) out.push({ key: 'w:' + (s.rid || s.name), label: s.name, c: s.color });
   const runs = allRuns().filter(r => r.d === k);
   if (runs.length) out.push({ key: 'run', label: runs.map(r => (r.km ? r.km + 'K' : '러닝')).join('·'), c: RUN_C });
@@ -983,7 +985,7 @@ function renderCal() {
         const e = next[j];
         if (!e) { bands += '<div class="band gap">.</div>'; continue; }
         const l = prevKeys[j] === e.key, r = nk.includes(e.key);
-        bands += `<div class="band${e.race ? ' race' : ''}${l ? ' l' : ''}${r ? ' r' : ''}" style="--c:${e.c}">${esc(e.label)}</div>`;
+        bands += `<div class="band${e.race ? ' rband' : ''}${l ? ' l' : ''}${r ? ' r' : ''}" style="--c:${e.c}">${esc(e.label)}</div>`;
       }
       const hid = ents.filter(e => e.hidden).length;
       if (hid) bands += `<div class="more">+${hid}</div>`;

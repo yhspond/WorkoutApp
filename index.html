@@ -325,6 +325,13 @@ dialog:focus,dialog:focus-visible{outline:none}
 .cols>*{min-width:0}
 .fld input[type=date],.fld input[type=time]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;height:46px;line-height:24px;text-align:left}
 .fld input::-webkit-date-and-time-value{text-align:left;margin:0}
+.phs{display:flex;gap:10px}
+.ph{position:relative;width:88px;height:88px;border-radius:14px;overflow:hidden;background:var(--cell);flex:none}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph small{position:absolute;left:0;right:0;bottom:0;padding:2px 0;font-size:11px;font-weight:600;text-align:center;color:#fff;background:#0008}
+.ph .x{position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:12px;background:#000a;color:#fff;font-size:15px;line-height:24px;text-align:center}
+.ph.add{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:1.5px dashed var(--line);background:transparent;color:var(--mute);font-size:12px;font-weight:600}
+.ph.add b{font-size:22px;font-weight:400;line-height:1}
 </style>
 </head>
 <body>
@@ -437,8 +444,14 @@ dialog:focus,dialog:focus-visible{outline:none}
     <p class="note" id="rqPace"></p>
     <label class="lrow"><span>노션 '러닝(마라톤) 기록' DB에도 저장</span><input type="checkbox" class="sw" id="rqNotion"></label>
     <p class="note" id="rqNote"></p>
+    <div id="rqPhW"><div class="sub">사진</div><div class="phs" id="rqPh"></div><input type="file" id="rqPhIn" accept="image/*" hidden></div>
     <button class="btn del" id="rqDel" style="margin-top:14px">이 기록 삭제</button>
   </div>
+</dialog>
+
+<dialog id="dPh">
+  <div class="dh"><button class="l xb" data-close aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M17 7 7 17M7 7l10 10"/></svg></button><h2 id="phT">사진</h2><span></span></div>
+  <div class="body"><img id="phImg" alt="" style="display:block;width:100%;border-radius:14px"></div>
 </dialog>
 
 <dialog id="dSet">
@@ -1321,7 +1334,7 @@ function renderRun() {
     if (ten.length > 1) { const mx = Math.max(...ten.map(r => tsec(r.time))), mn = Math.min(...ten.map(r => tsec(r.time))); h += `<div class="sub" style="margin-top:4px">최근 10K 기록 (막대가 짧을수록 빠름)</div>` + ten.map(r => `<div class="bar"><span>${r.d.slice(2).replace(/-/g, '.')}</span><div><i style="width:${40 + 60 * (tsec(r.time) - mn) / Math.max(1, mx - mn)}%;${tsec(r.time) === mn ? '' : 'opacity:.55'}"></i></div><em>${esc(r.time)}</em></div>`).join(''); }
     if (Object.keys(shoes).length) h += `<div class="sub">러닝화별 대회 거리</div>` + Object.entries(shoes).sort((a, b) => b[1] - a[1]).map(([s, km]) => `<div class="bar"><span>${esc(s)}</span><div><i style="width:${km / sm * 100}%"></i></div><em>${km.toFixed(0)}km</em></div>`).join('');
     h += `<h2 class="sec">전체 기록 <small>${runs.length}개</small></h2>`;
-    h += runs.map(r => `<button class="rec" data-run="${esc(r.id)}"><div><h4><span class="src ${r.src}"></span>${esc(r.name || '러닝')}</h4><p>${r.d.replace(/-/g, '.')} · ${r.km ? r.km + 'km' : ''}${r.place ? ' · ' + esc(r.place) : ''}${r.cad ? ' · ' + esc(r.cad) + 'spm' : ''}</p></div><div><div class="t">${esc(r.time)}</div><div class="pc">${pace(r.km, r.time) ? pace(r.km, r.time) + '/km' : ''}</div></div></button>`).join('') || '<p class="empty">기록이 없어요</p>';
+    h += runs.map(r => `<button class="rec" data-run="${esc(r.id)}"><div><h4><span class="src ${r.src}"></span>${esc(r.name || '러닝')}</h4><p>${r.d.replace(/-/g, '.')} · ${r.km ? r.km + 'km' : ''}${r.place ? ' · ' + esc(r.place) : ''}${r.cad ? ' · ' + esc(r.cad) + 'spm' : ''}${r.ph?.cert ? ' · 기록증' : r.ph?.etc ? ' · 사진' : ''}</p></div><div><div class="t">${esc(r.time)}</div><div class="pc">${pace(r.km, r.time) ? pace(r.km, r.time) + '/km' : ''}</div></div></button>`).join('') || '<p class="empty">기록이 없어요</p>';
     if (!SOLO) h += `<p class="note"><span class="src n"></span>노션 DB 기록 · <span class="src"></span>이 앱에서 남긴 기록</p>`;
     B.innerHTML = h;
     if ($('#nRetry')) $('#nRetry').onclick = () => syncNotion(true);
@@ -1385,6 +1398,64 @@ function rcSave(keepOpen) {
 }
 $('#rcSave').onclick = () => rcSave(false);
 
+/* 러닝 기록 사진: 기록증·기타 1장씩. 용량이 커서 localStorage 대신 IndexedDB(wk-photos)에 '기록id:cert|etc' 키로 저장해요 */
+const PH_SLOTS = [['cert', '기록증'], ['etc', '기타 사진']];
+const PH = {
+  db: null,
+  open() { return this.db || (this.db = new Promise((ok, no) => { const r = indexedDB.open('wk-photos', 1); r.onupgradeneeded = () => r.result.createObjectStore('p'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); })); },
+  async run(mode, fn) { const db = await this.open(); return new Promise((ok, no) => { const tx = db.transaction('p', mode); const q = fn(tx.objectStore('p')); tx.oncomplete = () => ok(q?.result); tx.onerror = () => no(tx.error); }); },
+  get(k) { return this.run('readonly', st => st.get(k)); },
+  put(k, v) { return this.run('readwrite', st => st.put(v, k)); },
+  del(k) { return this.run('readwrite', st => st.delete(k)); },
+  async all() { const db = await this.open(); return new Promise((ok, no) => { const out = {}; const tx = db.transaction('p'); const c = tx.objectStore('p').openCursor(); c.onsuccess = () => { const x = c.result; if (x) { out[x.key] = x.value; x.continue(); } }; tx.oncomplete = () => ok(out); tx.onerror = () => no(tx.error); }); }
+};
+// 사진을 긴 쪽 1600px, JPEG로 줄여요 (기록증 글자가 읽힐 정도)
+function shrink(file) {
+  return new Promise((ok, no) => {
+    const u = URL.createObjectURL(file), im = new Image();
+    im.onload = () => { const k = Math.min(1, 1600 / Math.max(im.width, im.height)); const c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); c.toBlob(b => b ? ok(b) : no(new Error('변환 실패')), 'image/jpeg', .82); };
+    im.onerror = () => { URL.revokeObjectURL(u); no(new Error('사진을 읽지 못했어요')); };
+    im.src = u;
+  });
+}
+let PHS = null; // 기록 창에서 고른 사진: { cert: Blob|null|undefined, ... } (null=지움, undefined=그대로)
+const phUrls = [];
+async function paintPh() {
+  phUrls.splice(0).forEach(u => URL.revokeObjectURL(u));
+  let h = '';
+  for (const [k, l] of PH_SLOTS) {
+    let b = PHS.next[k]; if (b === undefined) b = PHS.cur[k];
+    if (b) { const u = URL.createObjectURL(b); phUrls.push(u); h += `<div class="ph" data-view="${k}" role="button" aria-label="${l} 크게 보기"><img src="${u}" alt=""><small>${l}</small><button class="x" data-rmph="${k}" aria-label="${l} 지우기">×</button></div>`; }
+    else h += `<button class="ph add" data-pick="${k}"><b>+</b>${l}</button>`;
+  }
+  $('#rqPh').innerHTML = h;
+}
+async function loadPh(id) {
+  PHS = { id, cur: {}, next: {}, slot: '' };
+  try { for (const [k] of PH_SLOTS) PHS.cur[k] = await PH.get(id + ':' + k) || null; } catch (e) {}
+  if (PHS.id === id) paintPh();
+}
+$('#rqPh').onclick = e => {
+  const rm = e.target.closest('[data-rmph]'); if (rm) { e.stopPropagation(); PHS.next[rm.dataset.rmph] = null; return paintPh(); }
+  const pk = e.target.closest('[data-pick]'); if (pk) { PHS.slot = pk.dataset.pick; return $('#rqPhIn').click(); }
+  const v = e.target.closest('[data-view]'); if (v) { const k = v.dataset.view; let b = PHS.next[k]; if (b === undefined) b = PHS.cur[k]; if (!b) return; const old = $('#phImg').src; if (old.startsWith('blob:')) URL.revokeObjectURL(old); $('#phImg').src = URL.createObjectURL(b); $('#phT').textContent = PH_SLOTS.find(x => x[0] === k)[1]; $('#dPh').showModal(); }
+};
+$('#rqPhIn').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f || !PHS) return;
+  try { PHS.next[PHS.slot] = await shrink(f); paintPh(); } catch (er) { toast(er.message || '사진을 읽지 못했어요'); }
+};
+// 저장할 때 사진 반영. 기록에는 어떤 사진이 있는지만(ph) 남겨요
+async function savePh(id) {
+  const has = {};
+  for (const [k] of PH_SLOTS) {
+    const n = PHS?.id === id ? PHS.next[k] : undefined;
+    try { if (n) await PH.put(id + ':' + k, n); else if (n === null) await PH.del(id + ':' + k); } catch (e) { toast('사진을 저장하지 못했어요'); }
+    has[k] = n === undefined ? !!PHS?.cur[k] : !!n;
+  }
+  return has.cert || has.etc ? has : undefined;
+}
+const delPh = id => Promise.all(PH_SLOTS.map(([k]) => PH.del(id + ':' + k).catch(() => {})));
+
 /* 러닝 기록 */
 let RQ = null;
 function openRec(r, pre) {
@@ -1399,6 +1470,8 @@ function openRec(r, pre) {
   $('#rqNote').innerHTML = SOLO && !isN ? '' : isN ? (RQ.page.startsWith('https://') ? `노션에 있는 기록이라 노션에서 고쳐요. <a class="lnk" href="${esc(RQ.page)}">노션에서 열기 →</a>` : '노션에 있는 기록이에요.') : !MCP ? '노션 연결은 Claude 앱에서 열었을 때 쓸 수 있어요.' : '대회 기록은 노션에 저장하면 기존 DB와 한곳에서 관리돼요. 훈련 러닝은 이 앱에만 남겨도 돼요.';
   $('#rqDel').hidden = !r || isN; $('#rqDel').dataset.sure = ''; $('#rqDel').textContent = '이 기록 삭제';
   $('#shoes').innerHTML = [...new Set(['호카 클리프톤10', '아식스 노바블라스트6', '써코니 엔돌핀 엘리트', ...allRuns().map(x => x.shoe).filter(Boolean)])].map(s => `<option value="${esc(s)}">`).join('');
+  $('#rqPhW').hidden = isN;
+  if (!isN) { $('#rqPh').innerHTML = ''; loadPh(RQ.id); }
   paintPace();
   $('#dRec').showModal();
 }
@@ -1407,6 +1480,7 @@ $('#rqKm').oninput = $('#rqTime').oninput = paintPace;
 $('#rqSave').onclick = async () => {
   const r = { id: RQ.id, name: $('#rqName').value.trim() || '러닝', d: $('#rqDate').value, km: +($('#rqKm').value.replace(',', '.')) || 0, time: $('#rqTime').value.trim(), cad: $('#rqCad').value.trim(), shoe: $('#rqShoe').value.trim(), place: $('#rqPlace').value.trim(), url: $('#rqUrl').value.trim() };
   if (!r.d) { toast('날짜를 넣어 주세요'); return; }
+  const ph = await savePh(r.id); if (ph) r.ph = ph;
   if ($('#rqNotion').checked && MCP) {
     const b = $('#rqSave'); b.disabled = true; b.textContent = '저장 중';
     try { await saveToNotion(r); toast('노션 DB에 저장했어요'); S.run = S.run.filter(x => x.id !== r.id); persist('run'); $('#dRec').close(); syncNotion(false); }
@@ -1415,7 +1489,7 @@ $('#rqSave').onclick = async () => {
   } else { S.run = [...S.run.filter(x => x.id !== r.id), r]; persist('run'); $('#dRec').close(); toast('기록했어요'); }
   renderAll(); if ($('#dDay').open) renderDay();
 };
-$('#rqDel').onclick = () => { const b = $('#rqDel'); if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '한 번 더 누르면 삭제돼요'; return; } S.run = S.run.filter(x => x.id !== RQ.id); persist('run'); $('#dRec').close(); renderAll(); if ($('#dDay').open) renderDay(); };
+$('#rqDel').onclick = () => { const b = $('#rqDel'); if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '한 번 더 누르면 삭제돼요'; return; } S.run = S.run.filter(x => x.id !== RQ.id); persist('run'); delPh(RQ.id); $('#dRec').close(); renderAll(); if ($('#dDay').open) renderDay(); };
 
 /* ============ 설정 ============ */
 function renderSettings() {
@@ -1425,12 +1499,15 @@ function renderSettings() {
   if (SOLO) $('#sDb').textContent = '이 아이폰에만 저장';
   $('#sNo').closest('.lrow').hidden = SOLO;
   $('#sFile').hidden = !SOLO;
-  $('#sNote').textContent = SOLO ? '기록은 이 아이폰에만 있어요. 폰을 바꾸거나 Safari 데이터를 지우면 사라지니 가끔 \'백업 파일 저장\'을 눌러 파일 앱에 보관하세요. 백업 내용을 붙여넣어 가져오면 지금 기록에 합쳐져요(같은 기록은 한 번만 들어가요).' : '\'백업 복사\'를 누르면 운동·러닝·대회 기록과 노션 기록 사본까지 복사돼요. 단독 버전에 붙여넣어 옮길 수 있어요.';
+  $('#sNote').textContent = SOLO ? '기록은 이 아이폰에만 있어요. 폰을 바꾸거나 Safari 데이터를 지우면 사라지니 가끔 \'백업 파일 저장\'을 눌러 파일 앱에 보관하세요. 백업 내용을 붙여넣어 가져오면 지금 기록에 합쳐져요(같은 기록은 한 번만 들어가요). 기록증 사진은 \'백업 파일 저장\'에만 함께 들어가고, \'백업 복사\'에는 빠져요.' : '\'백업 복사\'를 누르면 운동·러닝·대회 기록과 노션 기록 사본까지 복사돼요. 단독 버전에 붙여넣어 옮길 수 있어요.';
 }
 function backup() { const o = {}; for (const k in S) o[k] = S[k]; if (NR.length) o.nr = NR; o.v = 1; o.at = todayKey(); return JSON.stringify(o); }
-$('#sFile').onclick = () => {
+const toDataUrl = b => new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(b); });
+$('#sFile').onclick = async () => {
+  let txt = backup();
+  try { const all = await PH.all(); const keys = Object.keys(all); if (keys.length) { const o = JSON.parse(txt); o.ph = {}; for (const k of keys) o.ph[k] = await toDataUrl(all[k]); txt = JSON.stringify(o); } } catch (e) {}
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([backup()], { type: 'application/json' }));
+  a.href = URL.createObjectURL(new Blob([txt], { type: 'application/json' }));
   a.download = `운동일지-백업-${todayKey()}.json`;
   document.body.appendChild(a); a.click(); a.remove();
 };
@@ -1466,6 +1543,7 @@ function importBackup(raw) {
     S[k] = m; persist(k);
   }
   $('#sIn').value = '';
+  if (o.ph && typeof o.ph === 'object') (async () => { let c = 0; for (const k in o.ph) { try { if (/^data:image\//.test(o.ph[k])) { await PH.put(k, await (await fetch(o.ph[k])).blob()); c++; } } catch (e) {} } if (c) { toast(`기록 ${n}개와 사진 ${c}장을 합쳤어요`); renderAll(); } })();
   toast(`기록 ${n}개를 합쳤어요`);
   renderAll();
   return true;

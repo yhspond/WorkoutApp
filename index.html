@@ -102,7 +102,7 @@ h2.sec small{font-size:13px;font-weight:600;color:var(--mute)}
 .race h4{margin:0;font-size:15px;line-height:1.3}
 .race p{margin:2px 0 0;font-size:12px;color:var(--mute)}
 .race .st{font-size:11px;font-weight:700;padding:1px 6px;border-radius:5px;margin-left:4px;vertical-align:1px}
-.st.like{background:#fde68a;color:#854d0e}.st.reg{background:var(--acc);color:#fff}.st.done{background:var(--ok);color:#fff}
+.st.like{background:#fde68a;color:#854d0e}.st.due{background:#e5484d;color:#fff;white-space:nowrap;display:inline-block}.st.reg{background:var(--acc);color:#fff}.st.done{background:var(--ok);color:#fff}
 .star{width:44px;height:44px;display:grid;place-items:center;color:var(--mute)}
 .star.on{color:#f59e0b}.star.on svg{fill:currentColor}
 .mon{font-size:13px;font-weight:800;color:var(--mute);margin:16px 2px 2px}
@@ -332,6 +332,10 @@ dialog:focus,dialog:focus-visible{outline:none}
 .ph .x{position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:12px;background:#000a;color:#fff;font-size:15px;line-height:24px;text-align:center}
 .ph.add{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:1.5px dashed var(--line);background:transparent;color:var(--mute);font-size:12px;font-weight:600}
 .ph.add b{font-size:22px;font-weight:400;line-height:1}
+.hbar{display:grid;grid-template-columns:44px 1fr auto;gap:8px;align-items:center;font-size:13px;margin:6px 0}
+.hbar div{height:8px;border-radius:4px;background:var(--cell);overflow:hidden}
+.hbar div i{display:block;height:100%;border-radius:4px;background:var(--grad,var(--acc))}
+.hbar em{font-style:normal;text-align:right;color:var(--mute);font-variant-numeric:tabular-nums;min-width:64px}
 </style>
 </head>
 <body>
@@ -350,6 +354,7 @@ dialog:focus,dialog:focus-visible{outline:none}
 
 <main>
   <section class="view" id="v-cal">
+    <div class="banner" id="bkBan" hidden style="margin:0 0 8px"><span id="bkTxt" style="word-break:keep-all"></span><span style="display:flex;gap:12px;flex:none;padding-right:2px"><button id="bkLater" style="color:var(--mute)">나중에</button><button id="bkNow">백업하기</button></span></div>
     <div id="wk"></div>
     <div id="cal"></div>
     <div class="legend" id="legend"></div>
@@ -461,6 +466,7 @@ dialog:focus,dialog:focus-visible{outline:none}
     <div class="lrow"><span>세트 사이 휴식 타이머</span><select id="sRest" class="fld" style="margin:0;width:auto;font-size:16px;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg)"><option value="0">끔</option><option value="60">60초</option><option value="90">90초</option><option value="120">2분</option><option value="180">3분</option></select></div>
     <div class="lrow"><span>한 주의 시작</span><select id="sFw" style="font-size:16px;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg)"><option value="0">일요일</option><option value="1">월요일</option></select></div>
     <div class="sub">데이터</div>
+    <div class="lrow"><span>마지막 백업</span><span id="sBk" style="font-size:14px;color:var(--mute);text-align:right"></span></div>
     <div class="lrow"><span>운동 기록 저장</span><span id="sDb" style="font-size:14px;color:var(--mute);text-align:right"></span></div>
     <div class="lrow"><span>노션 마라톤 기록</span><span id="sNo" style="font-size:14px;color:var(--mute);text-align:right"></span></div>
     <div class="row2"><button class="btn" id="sCopy">백업 복사</button><button class="btn" id="sFile" hidden>백업 파일 저장</button></div>
@@ -666,101 +672,101 @@ const TPL = [
 // [날짜, 이름, 지역, 거리(|), 접수]
 // 대회 목록을 고칠 때마다 RACES_AT도 그 날짜로 바꿔요 (러닝 탭 대회 목록 위에 표시)
 const RACES_AT = '2026-12-21';
-// [날짜, 이름, 지역, 종목, 접수 메모, 집결지, 공식 홈페이지] — 집결지·홈페이지는 마라톤GO(2026.12.16 기준)
+// [날짜, 이름, 지역, 종목, 접수 메모, 집결지, 공식 홈페이지, 접수 마감일] — 집결지·홈페이지는 마라톤GO(2026.12.16 기준)
 const RACES = [
-  ['2027-01-01', '제11회 새해일출런', '서울', 'H|10K|5K', '접수 마감', '신정교하부육상트랙구장', 'http://www.xn--zl2bt5ndwfh3g20k.kr/'],
-  ['2027-01-03', '제19회 전국새해알몸마라톤', '대구', '10K|5K', '접수 마감', '대구 수성구 미술관로 88', 'http://r.dgrunner.co.kr'],
-  ['2027-01-09', '서울 불암산트레일', '서울', '트레일|12K', '1.8 마감', '불암산자연공원관리사무소', 'http://www.mtrailrun.kr/'],
-  ['2027-01-10', '제21회 여수해양마라톤', '전남 여수', 'F|H|10K|5K', '접수 마감', '여수 진남경기장', 'http://ysmarathon.co.kr/info/summary'],
-  ['2027-01-10', '전마협 새해 동계 마라톤', '충남 금산', 'H|10K|5K', '선착순 · 12.30 마감', '금산 인삼 엑스포광장 주차장', 'http://mara1080.com/event/2c881231-b5dd-4ae8-a587-c02d539566af'],
-  ['2027-01-10', '제20회 제천 의림지 알몸마라톤', '충북 제천', '7K', '12.31 마감', '제천 의림지박물관 광장', 'http://jcaaf.com/'],
-  ['2027-01-17', '광주 무등산트레일', '광주', '트레일|20K', '1.16 마감', '증심사버스종점 표지석앞', 'http://www.mtrailrun.kr/'],
-  ['2027-01-23', '북극곰 마라톤', '서울 영등포', 'H|10K|5K', '선착순 · 1.17 마감', '신정교 하부 영롱이 억새구장', 'http://polarbearrun.kr'],
-  ['2027-01-24', '스노우 트레일 런 태백', '강원 태백', '트레일', '선착순 · 12.31 마감', '태백 고원체육관', 'http://snowtrail.kr'],
-  ['2027-01-30', '동계훈련마라톤대회', '경기', '32K|H|10K', '12.30 마감', '화성궁평항일원', 'http://kihogprun.co.kr'],
-  ['2027-01-30', '대관령시리즈 겨울편 트레일런&트레킹', '강원', '트레일|10K|5K', '1.8 마감', '대관령 하늘목장', 'http://daegwallyeongrun.com/ko'],
-  ['2027-01-31', '평창 대관령 알몸마라톤', '강원 평창', '10K|5K', '1.31 마감', '대관령눈꽃축제장', 'http://mara1080.com/event/d243ad5f-f193-4e72-9c7e-c46969437cf8'],
-  ['2027-02-13', '전마협 고흥 누리호 마라톤', '전남 고흥', '10K|5K', '', '고흥만 수변노을공원', 'http://mara1080.com/event/f3c362bc-532f-4f3c-bc21-76d3023bfb3a'],
-  ['2027-02-14', '초코런', '서울', '10K|5K', '1.27 마감', '신정교하부육상트랙구장', 'http://www.chocorun.kr/'],
-  ['2027-02-14', '대구 붕어빵트레일', '대구', '트레일|22K', '2.13 마감', '앞산 강당골입구', 'http://www.mtrailrun.kr/'],
-  ['2027-02-20', '제23회 밀양아리랑마라톤', '경남 밀양', 'H|10K|5K', '1.10 마감', '밀양종합운동장', 'http://www.miryangmarathon.com'],
-  ['2027-02-20', '희망 청춘 런', '서울 영등포', 'H|10K|5K', '선착순 · 2.11 마감', '신정교 하부 영롱이 억새구장', 'http://hope-young.kr'],
-  ['2027-02-20', '낭만러너마라톤', '서울', '32K|H|10K|5K', '2.14 마감', '신정교 하부 영롱이 억새구장', 'http://hope-young.kr'],
-  ['2027-02-20', '전마협 청주 무심천 노을 마라톤', '충북', '10K|5K', '', '청주 무심천 롤러스케이트장', 'http://mara1080.com/event/b8949d3b-ed3e-4cc5-86d1-49f7e1b02546'],
-  ['2027-02-20', '전마협 청주 무심천 투데이 마라톤(토)', '충북', 'H|10K|5K', '접수 마감', '청주 무심천 롤러스케이트장', 'http://mara1080.com/event/3a1225a6-b473-4fb7-8f26-cda304cff617'],
-  ['2027-02-21', '고구려 마라톤', '서울 성북', 'F|H|32K|10K', '선착순 · 날짜 출처마다 다름(2.21/2.28)', '성북구 우이천 다목적광장', 'http://runable.me'],
-  ['2027-02-21', '전마협 청주 무심천 투데이 마라톤(일)', '충북', 'F|H|10K|5K', '12.31 마감', '청주 무심천 롤러스케이트장', 'http://mara1080.com/event/b1aef378-cf4a-43b9-b2fd-a2d1ae33bc15'],
-  ['2027-02-27', '희망드림 동계마라톤', '서울 여의도', '32K|H|10K|5K', '선착순 · 1.10 마감', '여의도(한강) 물빛광장', 'http://dkrun.co.kr'],
-  ['2027-02-27', '런텐 세종 전국 10K', '세종', '10K|5K', '1.31 마감', '금강 러닝성지', 'http://runten.co.kr'],
-  ['2027-02-28', '대구마라톤', '대구', 'F|10K|5K', '', '국채보상공원 및 시내 일원', 'https://daegumarathon.daegu.go.kr'],
-  ['2027-02-28', '경기수원국제하프마라톤', '경기 수원', 'H|10K|5K', '접수 마감', '수원종합운동장', 'http://ggimarathon.com'],
-  ['2027-02-28', '정읍동학마라톤', '전북 정읍', 'F|30K|10K|5K', '선착순 · 1.20 마감', '정읍 체육트레이닝센터(운동장)', 'http://jp.myrunup.kr'],
-  ['2027-02-28', '전북 3.1절 마라톤', '전북 전주', '31K|H|10K|5K', '선착순 · 1.20 마감', '전주월드컵경기장', 'https://jbrun31.com'],
-  ['2027-02-28', '제11회 산불조심한국 서울마라톤', '서울', 'F|H|10K|6K', '1.31 마감', '수서 광평교', 'http://www.nobulrun.com/'],
-  ['2027-03-01', '머니투데이방송 삼일절 마라톤', '서울 광진', 'H|10K|5K', '선착순 · 1.31 마감', '뚝섬한강공원 수변무대', 'https://mara1080.com/event/83acaaf1-1e30-411a-ac71-5e909ba1f7d9'],
-  ['2027-03-01', '서대문독립민주마라톤', '서울', '10K|5K|3.1K', '1.28 마감', '서대문형무소공원', 'http://sdmrun.com'],
-  ['2027-03-06', '안양천 새봄맞이 마라톤', '서울 영등포', 'H|10K|5K', '선착순 · 2.28 마감', '신정교 하부 영롱이 억새구장', 'http://new-spring.kr/'],
-  ['2027-03-07', '무주반딧불 하프마라톤', '전북 무주', 'H|10K|5K', '선착순 · 2.15 마감', '무주 등나무운동장', 'http://mara1080.com/event/6b68a627-24cf-4844-ac1d-9358b2a54227'],
-  ['2027-03-07', '부천국제10km로드레이스', '경기 부천', '10K', '선착순 · 1.6 마감', '부천시청 차없는거리', 'http://bskrun.co.kr/'],
-  ['2027-03-07', '제15회 안중근 평화 마라톤', '서울', 'H|10K|5K', '2.28 마감', '여의도한강공원 물빛광장', 'http://ajgrun.kr/'],
-  ['2027-03-13', '금산 인삼 웰빙 마라톤', '충남 금산', 'H|10K|5K', '선착순 · 1.31 마감', '금산인삼엑스포주차장', 'http://mara1080.com/event/6397382b-be8d-4aee-b724-68f9fad03f29'],
-  ['2027-03-13', '제21회 창녕부곡온천마라톤', '경남 창녕', 'H|10K|5K', '1.8 마감', '창녕스포츠파크 5구장', 'http://www.cngmarathon.co.kr'],
-  ['2027-03-13', '제5회 코리아 오픈 레이스', '서울', 'H|10K|5K', '1.31 마감', '서울 뚝섬한강공원 수변광장', 'http://www.koreaopenrace.com'],
-  ['2027-03-14', '산불예방 남산 우정마라톤', '서울 중구', '15K', '2.14 마감', '장충단공원(장충단 야구장 앞)', 'http://koreatrail.net'],
-  ['2027-03-14', '제28회 이천 도자기 마라톤', '경기 이천', 'H|10K', '선착순 · 3.14 마감', '이천종합운동장', 'http://mara1080.com/event/2b3a03c4-4fc6-4d34-8a33-2449fafcaa23'],
-  ['2027-03-14', '청춘레이스', '서울 성북', 'H|10K|5K', '선착순 · 3.7 마감', '우이천 다목적광장', 'http://youngrace.kr/'],
-  ['2027-03-14', '부산다대포마라톤', '부산', 'H|10K|5K', '접수 마감', '부산 다대포해변공원 도로 앞', 'http://dadaeporun.kr'],
-  ['2027-03-14', '성주참외전국마라톤', '경북', '', '12.31 마감', '성주별고을운동장', 'http://sjmelon.kr'],
-  ['2027-03-20', '포항철강마라톤', '경북 포항', '10K|5K', '1.4 접수 시작 · 1.31 마감', '송도해수욕장 일원', 'http://phsteelrun.com'],
-  ['2027-03-20', '제17회 여의도 벚꽃 마라톤대회', '서울', 'H|10K|5K', '2.22 마감', '신정교하부육상트랙구장', 'http://xn--js0bk9fwvdgzcd5e88r2kcx06a.kr/'],
-  ['2027-03-21', '서울마라톤 (동아마라톤)', '서울 광화문', 'F|10K', '국내 접수 마감', '광화문광장', 'http://seoul-marathon.com'],
-  ['2027-03-21', '아산희망나눔 마라톤', '충남 아산', '10K|5K', '', '아산 은행나무길', 'http://asanhope2027.imweb.me/'],
-  ['2027-03-27', '제12회 김대중 평화 마라톤', '서울', 'H|10K|5K', '3.21 마감', '뚝섬한강공원 수변무대', 'http://kdjrun.kr/'],
-  ['2027-03-27', '제24회 태화강 국제 마라톤', '울산', 'F|H|10K|5K', '1.1 접수 시작 · 2.21 마감', '태화강 국가정원 야외공연장', 'http://www.ulsanmaeilmara.com'],
-  ['2027-03-27', '춘천 소양강마라톤', '강원 춘천', '10K|5K', '선착순 · 2.12 마감', '강원춘천시 소양강댐 하류주차장', 'http://ccpmarathon.kr/spring'],
-  ['2027-03-28', '제26회 합천벚꽃마라톤', '경남 합천', 'F|H|10K|5K', '12.31 마감', '합천공설운동장', 'http://www.hcmrt.or.kr/ko/index.html'],
-  ['2027-03-28', '영광 광풍마라톤', '전남 영광', 'H|10K|5K', '접수 마감', '영광 스포디움', 'http://mara1080.com/event/92394e8e-a27c-4c3a-b286-7233340a9e7a'],
-  ['2027-03-28', '제34회 315마라톤', '경남', '10K|5K', '2.28 마감', '3.15해양누리공원', 'http://www.masanmarathon.or.kr/'],
-  ['2027-04-03', '버닝런', '서울', '10K|7K|5K', '1.4 접수 시작 · 3.2 마감', '한강공원 여의도 너른들판', 'http://www.burningrun.co.kr'],
-  ['2027-04-03', '장수트레일레이스 Spring 노스페이스', '전북', '트레일|70K', '2.21 마감', '장수종합경기장', 'http://rocknrun.kr'],
-  ['2027-04-04', '영주소백산마라톤', '경북 영주', 'F|H|10K|5K', '12.31 마감', '영주시민운동장', 'http://www.sobaekmarathon.go.kr'],
-  ['2027-04-10', '제16회 양천마라톤', '서울 양천', 'H|10K|5K', '1.16 접수 시작 · 2.1 마감', '(목동) 안양천 해마루축구장', 'http://ycrun.com'],
-  ['2027-04-10', '월드런 마라톤 페스타', '충남', 'F|H|10K', '3.31 마감', '금산세계인삼엑스포광장', 'http://mara1080.com/event/3dfc6737-6633-40a0-bffb-0d07c69d638a'],
-  ['2027-04-10', '제23회 청남대울트라마라톤대회', '충북', '울트라|100K', '1.1 접수 시작 · 2.28 마감', '청남대', 'http://cndu.kr'],
-  ['2027-04-11', '인천 K-마라톤', '인천', 'F|10K|5K', '접수 마감', '인천아시아드주경기장(예정)', 'http://k-player.or.kr/incheon2027'],
-  ['2027-04-11', '안양천 벚꽃 마라톤', '서울', 'H|10K|5K', '4.4 마감', '안양천 영롱이 억새구장', 'http://flowerrun.kr/'],
-  ['2027-04-11', '부안해변마라톤', '전북', 'H|10K|5K', '12.30 접수 시작 · 1.31 마감', '부안군 변산해수욕장', 'http://buan.myrunup.kr'],
-  ['2027-04-11', '고래마라톤', '울산', 'H|10K|5K', '', '울산광역시 태화강 둔치', ''],
-  ['2027-04-17', '무안 해안 노을길 걷기 및 마라톤', '전남', 'H|10K|5K', '3.31 마감', '무안 낙지공원', 'https://mara1080.com/event/8f263431-f721-425d-b16a-e20727c3e11e'],
-  ['2027-04-18', '오션뷰 기장바다마라톤', '부산 기장', 'H|10K', '12.31 마감', '오시리아 동부산관광9로', 'http://www.badarun.co.kr'],
-  ['2027-04-18', '나눔 레이스 인 용인', '경기 용인', '15K|10K|5K', '접수 마감', '세리박 위드 용인', 'http://nanumrun.or.kr/main.php'],
-  ['2027-04-18', '무등산 더블하트 트레일런', '광주', '트레일', '선착순 · 3.30 마감', '조선대학교', 'http://www.cuk-sports.com/'],
-  ['2027-04-18', '제6회 산악울트라 UTMB,ITRA', '서울', '울트라|90K', '접수 마감', '수서역7번출구', 'http://koreatrail.net'],
-  ['2027-04-18', '송도이봉주 마라톤', '인천', 'H|10K|5K', '12.22 접수 시작 · 3.19 마감', '인천대학교 송도캠퍼스', 'http://runsongdo.co.kr'],
-  ['2027-04-24', '강릉 옥계헌화로11k RUN', '강원', '10K|11K', '1.11 접수 시작 · 2.15 마감', '강릉시 옥계면', 'http://www.강릉헌화로11k.com'],
-  ['2027-04-25', '통일기원포항마라톤', '경북 포항', 'H|10K|5K', '1.31 마감', '포항종합운동장', 'http://www.phrun.co.kr/'],
-  ['2027-04-25', '제25회 울산커플마라톤', '울산', '10K|5K', '1.6 접수 시작 · 2.14 마감', '울산대공원 남문광장', 'http://run.ksilbo.co.kr'],
-  ['2027-05-02', '제5회 덕유산 육십령 구천동종주', '경남', '트레일|33K', '3.30 마감', '육십령휴게소', 'http://koreatrail.net'],
-  ['2027-05-08', '제20회 대전한밭 울트라마라톤', '대전', '울트라|100K|50K', '12.22 접수 시작 · 4.16 마감', '대전광역시 서구 둔산대로117', 'http://dhultra.kr'],
-  ['2027-05-16', '제24회 서울시민마라톤', '서울', 'H|10K|5K', '1.18 접수 시작 · 3.30 마감', '여의도 한강 물빛광장', 'http://soaam.runningdr.co.kr'],
-  ['2027-05-16', '제39회지리산UTMB INDEX 및 ITRA', '전남', '트레일|48K|40K', '4.20 마감', '화엄사 주차장', 'http://koreatrail.net'],
-  ['2027-05-16', '아산 이봉주 희망나눔 마라톤', '충남', '10K|5K', '', '선문대학교', 'http://sunmoonrun2027.imweb.me/'],
-  ['2027-05-16', '울산 런 페스타 (U-RUN)', '울산', 'H|10K|5K', '12.22 접수 시작 · 5.15 마감', '울산 문수 국제양궁장', 'http://www.ulsanrunfesta.com'],
-  ['2027-05-22', '안양천 장미꽃 축제 마라톤', '서울', 'H|10K|5K', '5.16 마감', '신정교 하부 영롱이 억새구장', 'http://roserun.kr/'],
-  ['2027-05-22', '금강울트라마라톤', '세종', '울트라|100K|50K', '4.30 마감', '금강보행교 남단 수변광장', 'http://gultra100k.kr'],
-  ['2027-05-23', '새벽강변 국제마라톤', '서울', 'H|10K|5K', '1.25 접수 시작 · 2.26 마감', '여의도 한강 물빛광장', 'http://amarunsb.com/'],
-  ['2027-05-23', '마스터즈 하프 마라톤', '서울', 'H|10K|5K', '5.23 마감', '뚝섬한강공원 수변무대', 'http://mastershalf.kr/'],
-  ['2027-05-30', '백양산 숲길건강달리기', '부산', 'H|10K', '1.1 접수 시작 · 4.30 마감', '학생문화회관(성지곡)', 'http://www.bsama.co.kr/'],
-  ['2027-06-13', '제23회 영덕해변전국마라톤', '경북 영덕', 'H|10K|5K', '1.1 접수 시작 · 3.25 마감', '고래불해수욕장일원 해안도로', 'http://www.runmp.kr'],
-  ['2027-07-18', '쿨밸리트레일레이스', '전북', '트레일', '3.1 접수 시작 · 5.31 마감', '장수종합경기장', 'http://rocknrun.kr'],
-  ['2027-08-14', '장수 나이트 트레일', '전북', '트레일|38K', '', '장수종합경기장', 'http://rocknrun.kr'],
-  ['2027-08-15', '제40회 김완기배 UTMB지리산 종주', '전남', '트레일|42K|40K', '7.31 마감', '화엄사·중산리', 'http://koreatrail.net'],
-  ['2027-09-25', '장수트레일레이스 Fall', '전북 장수', '트레일', '2.10 접수 시작 · 6.10 마감', '장수종합경기장', 'http://rocknrun.kr'],
-  ['2027-09-26', '제3회 이순신트레일런', '충남', '트레일|60K', '7.1 접수 시작 · 8.31 마감', '아산시 신정호 공원', 'http://www.isunshintrail.com/'],
-  ['2027-10-09', '천안삼거리 흥타령울트라', '충남 천안', '울트라', ''],
-  ['2027-10-16', '경포마라톤', '강원 강릉', 'H|10K', '6.14 접수 시작 · 7.21 마감', '강릉 경포해변 중앙광장', 'http://www.경포마라톤.com'],
-  ['2027-11-13', '글로벌 6K 포 워터 대구', '대구', '6K', '선착순']
-].map(r => ({ id: 'r' + r[0].replace(/-/g, '') + r[1].replace(/[^가-힣A-Za-z0-9]/g, '').slice(0, 8), d: r[0], n: r[1], r: r[2], k: r[3] ? r[3].split('|') : [], reg: r[4], v: r[5] || '', u: r[6] || '' }));
+  ['2027-01-01', '제11회 새해일출런', '서울', 'H|10K|5K', '접수 마감', '신정교하부육상트랙구장', 'http://www.xn--zl2bt5ndwfh3g20k.kr/', '2026-12-08'],
+  ['2027-01-03', '제19회 전국새해알몸마라톤', '대구', '10K|5K', '접수 마감', '대구 수성구 미술관로 88', 'http://r.dgrunner.co.kr', '2026-12-10'],
+  ['2027-01-09', '서울 불암산트레일', '서울', '트레일|12K', '1.8 마감', '불암산자연공원관리사무소', 'http://www.mtrailrun.kr/', '2027-01-08'],
+  ['2027-01-10', '제21회 여수해양마라톤', '전남 여수', 'F|H|10K|5K', '접수 마감', '여수 진남경기장', 'http://ysmarathon.co.kr/info/summary', '2026-12-18'],
+  ['2027-01-10', '전마협 새해 동계 마라톤', '충남 금산', 'H|10K|5K', '선착순 · 12.30 마감', '금산 인삼 엑스포광장 주차장', 'http://mara1080.com/event/2c881231-b5dd-4ae8-a587-c02d539566af', '2026-12-30'],
+  ['2027-01-10', '제20회 제천 의림지 알몸마라톤', '충북 제천', '7K', '12.31 마감', '제천 의림지박물관 광장', 'http://jcaaf.com/', '2026-12-31'],
+  ['2027-01-17', '광주 무등산트레일', '광주', '트레일|20K', '1.16 마감', '증심사버스종점 표지석앞', 'http://www.mtrailrun.kr/', '2027-01-16'],
+  ['2027-01-23', '북극곰 마라톤', '서울 영등포', 'H|10K|5K', '선착순 · 1.17 마감', '신정교 하부 영롱이 억새구장', 'http://polarbearrun.kr', '2027-01-17'],
+  ['2027-01-24', '스노우 트레일 런 태백', '강원 태백', '트레일', '선착순 · 12.31 마감', '태백 고원체육관', 'http://snowtrail.kr', '2026-12-31'],
+  ['2027-01-30', '동계훈련마라톤대회', '경기', '32K|H|10K', '12.30 마감', '화성궁평항일원', 'http://kihogprun.co.kr', '2026-12-30'],
+  ['2027-01-30', '대관령시리즈 겨울편 트레일런&트레킹', '강원', '트레일|10K|5K', '1.8 마감', '대관령 하늘목장', 'http://daegwallyeongrun.com/ko', '2027-01-08'],
+  ['2027-01-31', '평창 대관령 알몸마라톤', '강원 평창', '10K|5K', '1.31 마감', '대관령눈꽃축제장', 'http://mara1080.com/event/d243ad5f-f193-4e72-9c7e-c46969437cf8', '2027-01-31'],
+  ['2027-02-13', '전마협 고흥 누리호 마라톤', '전남 고흥', '10K|5K', '', '고흥만 수변노을공원', 'http://mara1080.com/event/f3c362bc-532f-4f3c-bc21-76d3023bfb3a', ''],
+  ['2027-02-14', '초코런', '서울', '10K|5K', '1.27 마감', '신정교하부육상트랙구장', 'http://www.chocorun.kr/', '2027-01-27'],
+  ['2027-02-14', '대구 붕어빵트레일', '대구', '트레일|22K', '2.13 마감', '앞산 강당골입구', 'http://www.mtrailrun.kr/', '2027-02-13'],
+  ['2027-02-20', '제23회 밀양아리랑마라톤', '경남 밀양', 'H|10K|5K', '1.10 마감', '밀양종합운동장', 'http://www.miryangmarathon.com', '2027-01-10'],
+  ['2027-02-20', '희망 청춘 런', '서울 영등포', 'H|10K|5K', '선착순 · 2.11 마감', '신정교 하부 영롱이 억새구장', 'http://hope-young.kr', '2027-02-11'],
+  ['2027-02-20', '낭만러너마라톤', '서울', '32K|H|10K|5K', '2.14 마감', '신정교 하부 영롱이 억새구장', 'http://hope-young.kr', '2027-02-14'],
+  ['2027-02-20', '전마협 청주 무심천 노을 마라톤', '충북', '10K|5K', '', '청주 무심천 롤러스케이트장', 'http://mara1080.com/event/b8949d3b-ed3e-4cc5-86d1-49f7e1b02546', ''],
+  ['2027-02-20', '전마협 청주 무심천 투데이 마라톤(토)', '충북', 'H|10K|5K', '접수 마감', '청주 무심천 롤러스케이트장', 'http://mara1080.com/event/3a1225a6-b473-4fb7-8f26-cda304cff617', '2026-09-16'],
+  ['2027-02-21', '고구려 마라톤', '서울 성북', 'F|H|32K|10K', '선착순 · 날짜 출처마다 다름(2.21/2.28)', '성북구 우이천 다목적광장', 'http://runable.me', ''],
+  ['2027-02-21', '전마협 청주 무심천 투데이 마라톤(일)', '충북', 'F|H|10K|5K', '12.31 마감', '청주 무심천 롤러스케이트장', 'http://mara1080.com/event/b1aef378-cf4a-43b9-b2fd-a2d1ae33bc15', '2026-12-31'],
+  ['2027-02-27', '희망드림 동계마라톤', '서울 여의도', '32K|H|10K|5K', '선착순 · 1.10 마감', '여의도(한강) 물빛광장', 'http://dkrun.co.kr', '2027-01-10'],
+  ['2027-02-27', '런텐 세종 전국 10K', '세종', '10K|5K', '1.31 마감', '금강 러닝성지', 'http://runten.co.kr', '2027-01-31'],
+  ['2027-02-28', '대구마라톤', '대구', 'F|10K|5K', '', '국채보상공원 및 시내 일원', 'https://daegumarathon.daegu.go.kr', ''],
+  ['2027-02-28', '경기수원국제하프마라톤', '경기 수원', 'H|10K|5K', '접수 마감', '수원종합운동장', 'http://ggimarathon.com', '2026-11-30'],
+  ['2027-02-28', '정읍동학마라톤', '전북 정읍', 'F|30K|10K|5K', '선착순 · 1.20 마감', '정읍 체육트레이닝센터(운동장)', 'http://jp.myrunup.kr', '2027-01-20'],
+  ['2027-02-28', '전북 3.1절 마라톤', '전북 전주', '31K|H|10K|5K', '선착순 · 1.20 마감', '전주월드컵경기장', 'https://jbrun31.com', '2027-01-20'],
+  ['2027-02-28', '제11회 산불조심한국 서울마라톤', '서울', 'F|H|10K|6K', '1.31 마감', '수서 광평교', 'http://www.nobulrun.com/', '2027-01-31'],
+  ['2027-03-01', '머니투데이방송 삼일절 마라톤', '서울 광진', 'H|10K|5K', '선착순 · 1.31 마감', '뚝섬한강공원 수변무대', 'https://mara1080.com/event/83acaaf1-1e30-411a-ac71-5e909ba1f7d9', '2027-01-31'],
+  ['2027-03-01', '서대문독립민주마라톤', '서울', '10K|5K|3.1K', '1.28 마감', '서대문형무소공원', 'http://sdmrun.com', '2027-01-28'],
+  ['2027-03-06', '안양천 새봄맞이 마라톤', '서울 영등포', 'H|10K|5K', '선착순 · 2.28 마감', '신정교 하부 영롱이 억새구장', 'http://new-spring.kr/', '2027-02-28'],
+  ['2027-03-07', '무주반딧불 하프마라톤', '전북 무주', 'H|10K|5K', '선착순 · 2.15 마감', '무주 등나무운동장', 'http://mara1080.com/event/6b68a627-24cf-4844-ac1d-9358b2a54227', '2027-02-15'],
+  ['2027-03-07', '부천국제10km로드레이스', '경기 부천', '10K', '선착순 · 1.6 마감', '부천시청 차없는거리', 'http://bskrun.co.kr/', '2027-01-06'],
+  ['2027-03-07', '제15회 안중근 평화 마라톤', '서울', 'H|10K|5K', '2.28 마감', '여의도한강공원 물빛광장', 'http://ajgrun.kr/', '2027-02-28'],
+  ['2027-03-13', '금산 인삼 웰빙 마라톤', '충남 금산', 'H|10K|5K', '선착순 · 1.31 마감', '금산인삼엑스포주차장', 'http://mara1080.com/event/6397382b-be8d-4aee-b724-68f9fad03f29', '2027-01-31'],
+  ['2027-03-13', '제21회 창녕부곡온천마라톤', '경남 창녕', 'H|10K|5K', '1.8 마감', '창녕스포츠파크 5구장', 'http://www.cngmarathon.co.kr', '2027-01-08'],
+  ['2027-03-13', '제5회 코리아 오픈 레이스', '서울', 'H|10K|5K', '1.31 마감', '서울 뚝섬한강공원 수변광장', 'http://www.koreaopenrace.com', '2027-01-31'],
+  ['2027-03-14', '산불예방 남산 우정마라톤', '서울 중구', '15K', '2.14 마감', '장충단공원(장충단 야구장 앞)', 'http://koreatrail.net', '2027-02-14'],
+  ['2027-03-14', '제28회 이천 도자기 마라톤', '경기 이천', 'H|10K', '선착순 · 3.14 마감', '이천종합운동장', 'http://mara1080.com/event/2b3a03c4-4fc6-4d34-8a33-2449fafcaa23', '2027-03-14'],
+  ['2027-03-14', '청춘레이스', '서울 성북', 'H|10K|5K', '선착순 · 3.7 마감', '우이천 다목적광장', 'http://youngrace.kr/', '2027-03-07'],
+  ['2027-03-14', '부산다대포마라톤', '부산', 'H|10K|5K', '접수 마감', '부산 다대포해변공원 도로 앞', 'http://dadaeporun.kr', '2026-12-05'],
+  ['2027-03-14', '성주참외전국마라톤', '경북', '', '12.31 마감', '성주별고을운동장', 'http://sjmelon.kr', '2026-12-31'],
+  ['2027-03-20', '포항철강마라톤', '경북 포항', '10K|5K', '1.4 접수 시작 · 1.31 마감', '송도해수욕장 일원', 'http://phsteelrun.com', '2027-01-31'],
+  ['2027-03-20', '제17회 여의도 벚꽃 마라톤대회', '서울', 'H|10K|5K', '2.22 마감', '신정교하부육상트랙구장', 'http://xn--js0bk9fwvdgzcd5e88r2kcx06a.kr/', '2027-02-22'],
+  ['2027-03-21', '서울마라톤 (동아마라톤)', '서울 광화문', 'F|10K', '국내 접수 마감', '광화문광장', 'http://seoul-marathon.com', '2026-06-18'],
+  ['2027-03-21', '아산희망나눔 마라톤', '충남 아산', '10K|5K', '', '아산 은행나무길', 'http://asanhope2027.imweb.me/', ''],
+  ['2027-03-27', '제12회 김대중 평화 마라톤', '서울', 'H|10K|5K', '3.21 마감', '뚝섬한강공원 수변무대', 'http://kdjrun.kr/', '2027-03-21'],
+  ['2027-03-27', '제24회 태화강 국제 마라톤', '울산', 'F|H|10K|5K', '1.1 접수 시작 · 2.21 마감', '태화강 국가정원 야외공연장', 'http://www.ulsanmaeilmara.com', '2027-02-21'],
+  ['2027-03-27', '춘천 소양강마라톤', '강원 춘천', '10K|5K', '선착순 · 2.12 마감', '강원춘천시 소양강댐 하류주차장', 'http://ccpmarathon.kr/spring', '2027-02-12'],
+  ['2027-03-28', '제26회 합천벚꽃마라톤', '경남 합천', 'F|H|10K|5K', '12.31 마감', '합천공설운동장', 'http://www.hcmrt.or.kr/ko/index.html', '2026-12-31'],
+  ['2027-03-28', '영광 광풍마라톤', '전남 영광', 'H|10K|5K', '접수 마감', '영광 스포디움', 'http://mara1080.com/event/92394e8e-a27c-4c3a-b286-7233340a9e7a', '2026-10-30'],
+  ['2027-03-28', '제34회 315마라톤', '경남', '10K|5K', '2.28 마감', '3.15해양누리공원', 'http://www.masanmarathon.or.kr/', '2027-02-28'],
+  ['2027-04-03', '버닝런', '서울', '10K|7K|5K', '1.4 접수 시작 · 3.2 마감', '한강공원 여의도 너른들판', 'http://www.burningrun.co.kr', '2027-03-02'],
+  ['2027-04-03', '장수트레일레이스 Spring 노스페이스', '전북', '트레일|70K', '2.21 마감', '장수종합경기장', 'http://rocknrun.kr', '2027-02-21'],
+  ['2027-04-04', '영주소백산마라톤', '경북 영주', 'F|H|10K|5K', '12.31 마감', '영주시민운동장', 'http://www.sobaekmarathon.go.kr', '2026-12-31'],
+  ['2027-04-10', '제16회 양천마라톤', '서울 양천', 'H|10K|5K', '1.16 접수 시작 · 2.1 마감', '(목동) 안양천 해마루축구장', 'http://ycrun.com', '2027-02-01'],
+  ['2027-04-10', '월드런 마라톤 페스타', '충남', 'F|H|10K', '3.31 마감', '금산세계인삼엑스포광장', 'http://mara1080.com/event/3dfc6737-6633-40a0-bffb-0d07c69d638a', '2027-03-31'],
+  ['2027-04-10', '제23회 청남대울트라마라톤대회', '충북', '울트라|100K', '1.1 접수 시작 · 2.28 마감', '청남대', 'http://cndu.kr', '2027-02-28'],
+  ['2027-04-11', '인천 K-마라톤', '인천', 'F|10K|5K', '접수 마감', '인천아시아드주경기장(예정)', 'http://k-player.or.kr/incheon2027', '2026-11-30'],
+  ['2027-04-11', '안양천 벚꽃 마라톤', '서울', 'H|10K|5K', '4.4 마감', '안양천 영롱이 억새구장', 'http://flowerrun.kr/', '2027-04-04'],
+  ['2027-04-11', '부안해변마라톤', '전북', 'H|10K|5K', '12.30 접수 시작 · 1.31 마감', '부안군 변산해수욕장', 'http://buan.myrunup.kr', '2027-01-31'],
+  ['2027-04-11', '고래마라톤', '울산', 'H|10K|5K', '', '울산광역시 태화강 둔치', '', ''],
+  ['2027-04-17', '무안 해안 노을길 걷기 및 마라톤', '전남', 'H|10K|5K', '3.31 마감', '무안 낙지공원', 'https://mara1080.com/event/8f263431-f721-425d-b16a-e20727c3e11e', '2027-03-31'],
+  ['2027-04-18', '오션뷰 기장바다마라톤', '부산 기장', 'H|10K', '12.31 마감', '오시리아 동부산관광9로', 'http://www.badarun.co.kr', '2026-12-31'],
+  ['2027-04-18', '나눔 레이스 인 용인', '경기 용인', '15K|10K|5K', '접수 마감', '세리박 위드 용인', 'http://nanumrun.or.kr/main.php', '2026-12-15'],
+  ['2027-04-18', '무등산 더블하트 트레일런', '광주', '트레일', '선착순 · 3.30 마감', '조선대학교', 'http://www.cuk-sports.com/', '2027-03-30'],
+  ['2027-04-18', '제6회 산악울트라 UTMB,ITRA', '서울', '울트라|90K', '접수 마감', '수서역7번출구', 'http://koreatrail.net', '2026-12-15'],
+  ['2027-04-18', '송도이봉주 마라톤', '인천', 'H|10K|5K', '12.22 접수 시작 · 3.19 마감', '인천대학교 송도캠퍼스', 'http://runsongdo.co.kr', '2027-03-19'],
+  ['2027-04-24', '강릉 옥계헌화로11k RUN', '강원', '10K|11K', '1.11 접수 시작 · 2.15 마감', '강릉시 옥계면', 'http://www.강릉헌화로11k.com', '2027-02-15'],
+  ['2027-04-25', '통일기원포항마라톤', '경북 포항', 'H|10K|5K', '1.31 마감', '포항종합운동장', 'http://www.phrun.co.kr/', '2027-01-31'],
+  ['2027-04-25', '제25회 울산커플마라톤', '울산', '10K|5K', '1.6 접수 시작 · 2.14 마감', '울산대공원 남문광장', 'http://run.ksilbo.co.kr', '2027-02-14'],
+  ['2027-05-02', '제5회 덕유산 육십령 구천동종주', '경남', '트레일|33K', '3.30 마감', '육십령휴게소', 'http://koreatrail.net', '2027-03-30'],
+  ['2027-05-08', '제20회 대전한밭 울트라마라톤', '대전', '울트라|100K|50K', '12.22 접수 시작 · 4.16 마감', '대전광역시 서구 둔산대로117', 'http://dhultra.kr', '2027-04-16'],
+  ['2027-05-16', '제24회 서울시민마라톤', '서울', 'H|10K|5K', '1.18 접수 시작 · 3.30 마감', '여의도 한강 물빛광장', 'http://soaam.runningdr.co.kr', '2027-03-30'],
+  ['2027-05-16', '제39회지리산UTMB INDEX 및 ITRA', '전남', '트레일|48K|40K', '4.20 마감', '화엄사 주차장', 'http://koreatrail.net', '2027-04-20'],
+  ['2027-05-16', '아산 이봉주 희망나눔 마라톤', '충남', '10K|5K', '', '선문대학교', 'http://sunmoonrun2027.imweb.me/', ''],
+  ['2027-05-16', '울산 런 페스타 (U-RUN)', '울산', 'H|10K|5K', '12.22 접수 시작 · 5.15 마감', '울산 문수 국제양궁장', 'http://www.ulsanrunfesta.com', '2027-05-15'],
+  ['2027-05-22', '안양천 장미꽃 축제 마라톤', '서울', 'H|10K|5K', '5.16 마감', '신정교 하부 영롱이 억새구장', 'http://roserun.kr/', '2027-05-16'],
+  ['2027-05-22', '금강울트라마라톤', '세종', '울트라|100K|50K', '4.30 마감', '금강보행교 남단 수변광장', 'http://gultra100k.kr', '2027-04-30'],
+  ['2027-05-23', '새벽강변 국제마라톤', '서울', 'H|10K|5K', '1.25 접수 시작 · 2.26 마감', '여의도 한강 물빛광장', 'http://amarunsb.com/', '2027-02-26'],
+  ['2027-05-23', '마스터즈 하프 마라톤', '서울', 'H|10K|5K', '5.23 마감', '뚝섬한강공원 수변무대', 'http://mastershalf.kr/', '2027-05-23'],
+  ['2027-05-30', '백양산 숲길건강달리기', '부산', 'H|10K', '1.1 접수 시작 · 4.30 마감', '학생문화회관(성지곡)', 'http://www.bsama.co.kr/', '2027-04-30'],
+  ['2027-06-13', '제23회 영덕해변전국마라톤', '경북 영덕', 'H|10K|5K', '1.1 접수 시작 · 3.25 마감', '고래불해수욕장일원 해안도로', 'http://www.runmp.kr', '2027-03-25'],
+  ['2027-07-18', '쿨밸리트레일레이스', '전북', '트레일', '3.1 접수 시작 · 5.31 마감', '장수종합경기장', 'http://rocknrun.kr', '2027-05-31'],
+  ['2027-08-14', '장수 나이트 트레일', '전북', '트레일|38K', '', '장수종합경기장', 'http://rocknrun.kr', ''],
+  ['2027-08-15', '제40회 김완기배 UTMB지리산 종주', '전남', '트레일|42K|40K', '7.31 마감', '화엄사·중산리', 'http://koreatrail.net', '2027-07-31'],
+  ['2027-09-25', '장수트레일레이스 Fall', '전북 장수', '트레일', '2.10 접수 시작 · 6.10 마감', '장수종합경기장', 'http://rocknrun.kr', '2027-06-10'],
+  ['2027-09-26', '제3회 이순신트레일런', '충남', '트레일|60K', '7.1 접수 시작 · 8.31 마감', '아산시 신정호 공원', 'http://www.isunshintrail.com/', '2027-08-31'],
+  ['2027-10-09', '천안삼거리 흥타령울트라', '충남 천안', '울트라', '', '', '', ''],
+  ['2027-10-16', '경포마라톤', '강원 강릉', 'H|10K', '6.14 접수 시작 · 7.21 마감', '강릉 경포해변 중앙광장', 'http://www.경포마라톤.com', '2027-07-21'],
+  ['2027-11-13', '글로벌 6K 포 워터 대구', '대구', '6K', '선착순', '', '', '']
+].map(r => ({ id: 'r' + r[0].replace(/-/g, '') + r[1].replace(/[^가-힣A-Za-z0-9]/g, '').slice(0, 8), d: r[0], n: r[1], r: r[2], k: r[3] ? r[3].split('|') : [], reg: r[4], v: r[5] || '', u: r[6] || '', e: r[7] || '' }));
 const DN = { F: '풀', H: '하프' };
 const dname = k => DN[k] || k;
 
@@ -783,7 +789,9 @@ function loadCx() {
   for (const c of S.cx) {
     if (!c || !c.id || !c.n) continue;
     const e = { id: c.id, n: c.n, en: '직접 추가한 운동', p: PARTS[c.p] ? c.p : '전신', pose: CX_POSE[c.p] || 'jack', k: KIND[c.k] ? c.k : 'w', eq: c.eq || '직접 추가', st: [], tip: '목록에 없어서 직접 추가한 운동이에요.', al: '', g: '', custom: true };
-    if (EX[c.id]) Object.assign(EX[c.id], e); else { EX[c.id] = e; EXR.push(e); }
+    if (EX[c.id]) Object.assign(EX[c.id], e); else EX[c.id] = e;
+    const i = EXR.indexOf(EX[c.id]);
+    if (c.hide && i >= 0) EXR.splice(i, 1); else if (!c.hide && i < 0) EXR.push(EX[c.id]);
   }
 }
 loadCx();
@@ -1274,9 +1282,12 @@ function addEx(id) {
 /* 운동 직접 추가 */
 let CX = null;
 const CX_KIND = [['w', '무게 · 횟수'], ['b', '횟수'], ['t', '시간(초)'], ['c', '시간(분) · km']];
-function openCx(name) {
-  CX = { p: pkPart || '', k: 'w' };
-  $('#cxName').value = name || ''; $('#cxEq').value = '';
+function openCx(name, editId) {
+  const c = editId ? (S.cx || []).find(x => x.id === editId) : null;
+  CX = c ? { p: c.p, k: c.k, edit: c.id } : { p: pkPart || '', k: 'w' };
+  $('#cxName').value = c ? c.n : name || ''; $('#cxEq').value = c ? c.eq || '' : '';
+  $('#dCx h2').textContent = c ? '직접 추가한 운동 수정' : '운동 직접 추가';
+  $('#cxSave').textContent = c ? '저장' : '추가';
   paintCx(); $('#dCx').showModal();
 }
 function paintCx() {
@@ -1289,12 +1300,47 @@ $('#cxSave').onclick = () => {
   const n = $('#cxName').value.trim();
   if (!n) { toast('운동 이름을 넣어 주세요'); return; }
   if (!CX.p) { toast('부위를 골라 주세요'); return; }
+  if (CX.edit) {
+    S.cx = (S.cx || []).map(c => c.id === CX.edit ? { ...c, n, p: CX.p, k: CX.k, eq: $('#cxEq').value.trim() } : c); persist('cx'); loadCx();
+    $('#dCx').close(); renderEx(); if ($('#dPick').open) renderPick(); if ($('#dEd').open) renderEd(); toast('운동 정보를 고쳤어요'); return;
+  }
   const same = EXR.find(e => norm(e.n) === norm(n));
   if (same) { $('#dCx').close(); addEx(same.id); return; }
   const c = { id: 'cx' + uid(), n, p: CX.p, k: CX.k, eq: $('#cxEq').value.trim() };
   S.cx = [...(S.cx || []), c]; persist('cx'); loadCx();
   $('#dCx').close(); addEx(c.id); renderEx();
 };
+
+/* 운동별 기록 변화: 날짜마다 가장 좋은 세트(무게 운동은 최고 무게, 맨몸은 최다 횟수, 시간 운동은 최장 시간) */
+function histOf(id) {
+  const by = new Map();
+  for (const { d, s } of allLogs()) for (const it of s.items) {
+    if (it.ex !== id) continue;
+    const done = it.sets.filter(x => x.ok), sets = (done.length ? done : it.sets).filter(x => +x.a || +x.b);
+    if (sets.length) by.set(d, [...(by.get(d) || []), ...sets]);
+  }
+  return [...by].sort((a, b) => a[0].localeCompare(b[0])).map(([d, sets]) => ({ d, sets }));
+}
+function bestSet(k, sets) {
+  const n = x => +x || 0;
+  if (k === 'w' || k === 'wt') {
+    const top = sets.reduce((a, x) => n(x.a) > n(a.a) || (n(x.a) === n(a.a) && n(x.b) > n(a.b)) ? x : a);
+    if (!n(top.a)) { const r = sets.reduce((a, x) => n(x.b) > n(a.b) ? x : a); return { v: n(r.b), t: `${n(r.b)}${k === 'w' ? '회' : '초'}`, u: k === 'w' ? '회' : '초' }; }
+    return { v: n(top.a), t: `${n(top.a)}kg × ${n(top.b)}${k === 'w' ? '회' : '초'}`, u: 'kg' };
+  }
+  if (k === 'c') { const r = sets.reduce((a, x) => (n(x.b) || n(x.a) / 100) > (n(a.b) || n(a.a) / 100) ? x : a); return n(r.b) ? { v: n(r.b), t: `${n(r.b)}km · ${n(r.a)}분`, u: 'km' } : { v: n(r.a), t: `${n(r.a)}분`, u: '분' }; }
+  const r = sets.reduce((a, x) => n(x.a) > n(a.a) ? x : a);
+  const u = k === 't' ? '초' : '회';
+  return { v: n(r.a), t: `${n(r.a)}${u}${k === 'b' && n(r.b) ? ` +${n(r.b)}kg` : ''}`, u };
+}
+function histHtml(id, e) {
+  const h = histOf(id).map(x => ({ d: x.d, ...bestSet(e.k, x.sets) })).filter(x => x.v > 0);
+  if (!h.length) return `<div class="sub">기록 변화</div><p class="note" style="margin:0">이 운동을 기록하면 날짜별 ${e.k === 'w' ? '무게' : e.k === 't' ? '시간' : '횟수'} 변화가 여기에 나와요.</p>`;
+  const last = h.slice(-8), mx = Math.max(...last.map(x => x.v)), first = h[0], end = h[h.length - 1];
+  const sameU = first.u === end.u, diff = Math.round((end.v - first.v) * 10) / 10;
+  const sum = h.length > 1 && sameU ? `처음(${first.d.slice(2).replace(/-/g, '.')})보다 <b style="color:${diff > 0 ? 'var(--acc)' : 'inherit'}">${diff > 0 ? '+' : ''}${diff}${end.u}</b>` : `${h.length}번 기록`;
+  return `<div class="sub">기록 변화 <span style="font-weight:600">· ${sum}</span></div>` + last.map(x => `<div class="hbar"><span>${x.d.slice(5).replace('-', '.')}</span><div><i style="width:${Math.max(8, x.v / mx * 100)}%;${x.v === mx ? '' : 'opacity:.55'}"></i></div><em>${esc(x.t)}</em></div>`).join('') + (h.length > 8 ? `<p class="note" style="margin:4px 0 0">최근 8번만 보여요 (전체 ${h.length}번)</p>` : '');
+}
 
 /* 운동 설명 */
 function openInfo(id, canAdd) {
@@ -1304,18 +1350,31 @@ function openInfo(id, canAdd) {
   $('#inB').innerHTML = `<div class="big">${fig(e.pose)}</div><h3>${esc(e.n)}</h3><p class="en">${esc(e.en)}</p>
   <p><span class="tag" style="--c:${PARTS[e.p]}">${e.p}</span><span style="font-size:14px;color:var(--mute)">${esc(e.eq)}</span></p>
   <div class="kv"><div><small>${e.k === 'w' ? '내 최고 중량' : '기록 단위'}</small><b>${e.k === 'w' ? (b.best ? b.best + 'kg' : '-') : KIND[e.k].join(' · ')}</b></div><div><small>마지막 운동</small><b>${b.last ? b.last.slice(5).replace('-', '/') : '-'}</b></div><div><small>권장</small><b>${{ w: '3~4 × 8~12', wt: '3 × 30~60초', t: '3 × 20~60초', c: '20~40분', jr: '5 × 100회', b: '3 × 10~15' }[e.k]}</b></div></div>
+  ${histHtml(id, e)}
   <ol>${e.st.map(s => `<li>${esc(s)}</li>`).join('')}</ol><div class="tip">${esc(e.tip)}</div>
-  ${canAdd ? `<button class="btn pri" id="inAdd">이 운동 추가</button>` : ''}`;
+  ${canAdd ? `<button class="btn pri" id="inAdd">이 운동 추가</button>` : ''}
+  ${e.custom ? `<div class="row2" style="margin-top:10px"><button class="btn" id="inCxEd">운동 정보 수정</button><button class="btn del" id="inCxDel">이 운동 삭제</button></div>` : ''}`;
   if (canAdd) $('#inAdd').onclick = () => addEx(id);
+  if (e.custom) {
+    $('#inCxEd').onclick = () => { $('#dInfo').close(); openCx('', id); };
+    $('#inCxDel').onclick = () => { const b = $('#inCxDel'); if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '한 번 더 누르면 삭제'; return; } S.cx = (S.cx || []).map(c => c.id === id ? { ...c, hide: true } : c); persist('cx'); loadCx(); $('#dInfo').close(); renderEx(); if ($('#dPick').open) renderPick(); toast('운동을 목록에서 지웠어요. 지난 기록은 그대로 남아요'); };
+  }
   $('#dInfo').showModal();
 }
 
 /* ============ 러닝 탭 ============ */
 let runSeg = 'race', rMonth = '', rDist = '', rQ = '';
 $('#runSeg').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; runSeg = b.dataset.v; $('#runSeg').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); renderRun(); renderHeader(); };
+// 접수 마감일(e)까지 남은 날: 관심·표시 없음 대회에만, 마감 14일 전부터 보여요
+function regDue(r) {
+  if (!r.e || ['reg', 'done'].includes(S.rc[r.id]?.st)) return null;
+  const n = daysSince(r.e) * -1;
+  return n >= 0 && n <= 14 ? n : null;
+}
+const dueTag = n => n == null ? '' : `<span class="st due">${n === 0 ? '오늘 마감' : '마감 D-' + n}</span>`;
 function raceRow(r) {
   const d = parseKey(r.d), st = S.rc[r.id]?.st;
-  return `<div class="race" data-race="${esc(r.id)}" role="button" tabindex="0"><span class="dt"><b>${d.getMonth() + 1}.${d.getDate()}</b><small>${WD[d.getDay()]}</small></span><div><h4>${esc(r.n)}${st ? `<span class="st ${st}">${{ like: '관심', reg: '접수', done: '완주' }[st]}</span>` : ''}</h4><p>${esc(r.r)} · ${r.k.map(dname).join('·') || '-'}${r.reg ? ' · ' + esc(r.reg) : ''}</p></div><button class="star${st ? ' on' : ''}" data-star="${esc(r.id)}" aria-label="관심 대회">${ICON.star}</button></div>`;
+  return `<div class="race" data-race="${esc(r.id)}" role="button" tabindex="0"><span class="dt"><b>${d.getMonth() + 1}.${d.getDate()}</b><small>${WD[d.getDay()]}</small></span><div><h4>${esc(r.n)}${st ? `<span class="st ${st}">${{ like: '관심', reg: '접수', done: '완주' }[st]}</span>` : ''}${dueTag(regDue(r))}</h4><p>${esc(r.r)} · ${r.k.map(dname).join('·') || '-'}${r.reg ? ' · ' + esc(r.reg) : ''}</p></div><button class="star${st ? ' on' : ''}" data-star="${esc(r.id)}" aria-label="관심 대회">${ICON.star}</button></div>`;
 }
 function renderRun() {
   const B = $('#runBody'); const tk = todayKey();
@@ -1391,10 +1450,10 @@ function openRace(id) {
   if (r && !RC.custom) {
     const v = RC.st.venue || r.v, u = webUrl(RC.st.url || r.u);
     h += `<h3 style="margin:0;font-size:22px">${esc(r.n)}</h3><p class="note" style="margin:4px 0 0;font-size:15px">${r.d.replace(/-/g, '.')} (${WD[parseKey(r.d).getDay()]}) · ${esc(r.r)}${v ? ' · ' + esc(v) : ''} · <b style="color:var(--acc)">${dday(r.d)}</b></p>
-    <div class="kv"><div><small>종목</small><b>${r.k.map(dname).join('·') || '-'}</b></div><div style="grid-column:span 2"><small>접수</small><b style="font-size:14px">${esc(r.reg || '공식 홈페이지 확인')}</b></div></div>
+    <div class="kv"><div><small>종목</small><b>${r.k.map(dname).join('·') || '-'}</b></div><div style="grid-column:span 2"><small>접수</small><b style="font-size:14px">${esc(r.reg || '공식 홈페이지 확인')}${regDue(r) != null ? ` <span style="color:#e5484d">(${regDue(r) === 0 ? '오늘 마감' : '마감 D-' + regDue(r)})</span>` : ''}</b></div></div>
     <p>${u ? `<a class="btn pri" style="display:flex;text-decoration:none" href="${esc(u)}" target="_blank" rel="noopener">공식 홈페이지 열기 →</a>` : ''}<a class="lnk" style="display:inline-block;margin-top:${u ? 12 : 0}px" href="https://search.naver.com/search.naver?query=${encodeURIComponent(r.n + ' ' + r.d.slice(0, 4))}" target="_blank" rel="noopener">${u ? '네이버에서 일정·접수 더 찾아보기 →' : '네이버에서 공식 일정·접수 확인 →'}</a></p>`;
   } else {
-    h += `<label class="fld"><span>대회 이름</span><input id="rcN" value="${esc(r?.n || '')}" placeholder="예: 2027 JTBC 마라톤"></label><div class="cols"><label class="fld"><span>날짜</span><input id="rcD" type="date" value="${esc(r?.d || '')}"></label><label class="fld"><span>지역</span><input id="rcR" value="${esc(r?.r || '')}" placeholder="서울"></label></div><label class="fld"><span>집결지</span><input id="rcV" value="${esc(r?.v || '')}" placeholder="예: 여의도한강공원 물빛광장"></label><label class="fld"><span>공식 홈페이지</span><input id="rcU" inputmode="url" value="${esc(r?.u || '')}" placeholder="예: seoul-marathon.com"></label>${r?.u ? `<p><a class="lnk" href="${esc(webUrl(r.u))}" target="_blank" rel="noopener">공식 홈페이지 열기 →</a></p>` : ''}<label class="fld"><span>종목 (쉼표로)</span><input id="rcK" value="${esc(r ? r.k.map(dname).join(', ') : '')}" placeholder="풀, 하프, 10K"></label><label class="fld"><span>접수 메모</span><input id="rcG" value="${esc(r?.reg || '')}" placeholder="추첨 · 6월 접수"></label>`;
+    h += `<label class="fld"><span>대회 이름</span><input id="rcN" value="${esc(r?.n || '')}" placeholder="예: 2027 JTBC 마라톤"></label><div class="cols"><label class="fld"><span>날짜</span><input id="rcD" type="date" value="${esc(r?.d || '')}"></label><label class="fld"><span>지역</span><input id="rcR" value="${esc(r?.r || '')}" placeholder="서울"></label></div><label class="fld"><span>집결지</span><input id="rcV" value="${esc(r?.v || '')}" placeholder="예: 여의도한강공원 물빛광장"></label><label class="fld"><span>공식 홈페이지</span><input id="rcU" inputmode="url" value="${esc(r?.u || '')}" placeholder="예: seoul-marathon.com"></label>${r?.u ? `<p><a class="lnk" href="${esc(webUrl(r.u))}" target="_blank" rel="noopener">공식 홈페이지 열기 →</a></p>` : ''}<label class="fld"><span>종목 (쉼표로)</span><input id="rcK" value="${esc(r ? r.k.map(dname).join(', ') : '')}" placeholder="풀, 하프, 10K"></label><label class="fld"><span>접수 메모</span><input id="rcG" value="${esc(r?.reg || '')}" placeholder="추첨 · 6월 접수"></label><label class="fld"><span>접수 마감일 (선택)</span><input id="rcE" type="date" value="${esc(r?.e || '')}"></label>`;
   }
   h += `<div class="sub">내 상태</div><div class="seg" id="rcSt">${stBtns}</div>
   <div class="cols" style="margin-top:12px"><label class="fld"><span>신청 종목</span><input id="rcEv" value="${esc(RC.st.ev || '')}" placeholder="10K"></label><label class="fld"><span>목표 기록</span><input id="rcGoal" value="${esc(RC.st.goal || '')}" placeholder="55:00"></label></div>
@@ -1414,7 +1473,7 @@ function rcSave(keepOpen) {
     const n = $('#rcN').value.trim(), d = $('#rcD').value;
     if (!n || !d) { toast('대회 이름과 날짜를 넣어 주세요'); return false; }
     const k = $('#rcK').value.split(',').map(s => s.trim()).filter(Boolean).map(s => s === '풀' ? 'F' : s === '하프' ? 'H' : s.toUpperCase());
-    const obj = { id: RC.id || 'c' + uid(), d, n, r: $('#rcR').value.trim(), k, reg: $('#rcG').value.trim(), v: $('#rcV').value.trim(), u: $('#rcU').value.trim() };
+    const obj = { id: RC.id || 'c' + uid(), d, n, r: $('#rcR').value.trim(), k, reg: $('#rcG').value.trim(), v: $('#rcV').value.trim(), u: $('#rcU').value.trim(), e: $('#rcE').value };
     RC.id = obj.id;
     S.cr = [...S.cr.filter(x => x.id !== obj.id), obj]; persist('cr');
   }
@@ -1534,14 +1593,31 @@ function renderSettings() {
 }
 function backup() { const o = {}; for (const k in S) o[k] = S[k]; if (NR.length) o.nr = NR; o.v = 1; o.at = todayKey(); return JSON.stringify(o); }
 const toDataUrl = b => new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(b); });
-$('#sFile').onclick = async () => {
+/* 백업 알림: 마지막 백업 날짜는 wk.ui(bk)에, '나중에'는 wk.ui(snz)에 둬요 (기록 데이터 S와 따로) */
+const UI = () => lsGet('ui') || {};
+const setUI = o => lsSet('ui', { ...UI(), ...o });
+const daysSince = k => Math.round((parseKey(todayKey()) - parseKey(k)) / 864e5);
+function markBackup() { setUI({ bk: todayKey(), snz: '' }); paintBackup(); }
+function paintBackup() {
+  const u = UI(), has = allLogs().length + S.run.length + S.rt.length > 0;
+  const n = u.bk ? daysSince(u.bk) : null;
+  if ($('#sBk')) $('#sBk').textContent = n == null ? '아직 없음' : n === 0 ? '오늘' : `${n}일 전 (${u.bk.slice(5).replace('-', '.')})`;
+  const due = SOLO && has && (n == null || n >= 30) && !(u.snz && u.snz > todayKey());
+  $('#bkBan').hidden = !due;
+  if (due) $('#bkTxt').textContent = n == null ? '아직 백업한 적이 없어요. 파일로 보관해 두세요' : `마지막 백업이 ${n}일 전이에요. 파일로 보관해 두세요`;
+}
+$('#bkLater').onclick = () => { const d = parseKey(todayKey()); d.setDate(d.getDate() + 7); setUI({ snz: keyOf(d) }); paintBackup(); };
+$('#bkNow').onclick = () => saveBackupFile();
+$('#sFile').onclick = () => saveBackupFile();
+async function saveBackupFile() {
   let txt = backup();
   try { const all = await PH.all(); const keys = Object.keys(all); if (keys.length) { const o = JSON.parse(txt); o.ph = {}; for (const k of keys) o.ph[k] = await toDataUrl(all[k]); txt = JSON.stringify(o); } } catch (e) {}
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([txt], { type: 'application/json' }));
   a.download = `운동일지-백업-${todayKey()}.json`;
   document.body.appendChild(a); a.click(); a.remove();
-};
+  markBackup(); toast('백업 파일을 만들었어요. 파일 앱에 저장해 두세요');
+}
 // 붙여넣을 때 섞이는 글자(줄바꿈, 특수 공백, 둥근 따옴표, 보이지 않는 글자)를 정리해서 읽어요
 function parseBackup(raw) {
   raw = String(raw || '');
@@ -1582,13 +1658,13 @@ function importBackup(raw) {
 $('#sImp').onclick = () => importBackup($('#sIn').value);
 $('#sPick').onclick = () => $('#sFileIn').click();
 $('#sFileIn').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { importBackup(await f.text()); } catch (er) { toast('파일을 읽지 못했어요'); } e.target.value = ''; };
-$('#bSet').onclick = () => { renderSettings(); $('#dSet').showModal(); };
+$('#bSet').onclick = () => { renderSettings(); paintBackup(); $('#dSet').showModal(); };
 $('#sRest').onchange = e => { S.set = { ...S.set, rest: +e.target.value }; persist('set'); };
 $('#sFw').onchange = e => { S.set = { ...S.set, fw: +e.target.value }; persist('set'); renderCal(); };
-$('#sCopy').onclick = async () => { try { await navigator.clipboard.writeText(backup()); toast('클립보드에 복사했어요. 메모 앱에 붙여 두세요'); } catch (e) { toast('복사하지 못했어요'); } };
+$('#sCopy').onclick = async () => { try { await navigator.clipboard.writeText(backup()); markBackup(); toast('클립보드에 복사했어요. 메모 앱에 붙여 두세요'); } catch (e) { toast('복사하지 못했어요'); } };
 
 /* ============ 시작 ============ */
-function renderAll() { renderCal(); renderEx(); renderRun(); renderHeader(); }
+function renderAll() { renderCal(); renderEx(); renderRun(); renderHeader(); paintBackup(); }
 showTab(location.hash.slice(1) || 'calendar');
 renderAll();
 if (SOLO) {

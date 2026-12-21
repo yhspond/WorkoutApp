@@ -1336,7 +1336,7 @@ function renderRun() {
     B.innerHTML = h;
   } else {
     const runs = allRuns();
-    const PBD = [['5K', 5, .3], ['10K', 10, .4], ['하프', 21.0975, .5], ['풀', 42.195, .8]];
+    const PBD = [['10K', 10, .4], ['하프', 21.0975, .5]];
     const pbs = PBD.map(([l, km, tol]) => { const c = runs.filter(r => Math.abs(r.km - km) <= tol && tsec(r.time)); c.sort((a, b) => tsec(a.time) - tsec(b.time)); return [l, c[0]]; });
     let h = '';
     if (SOLO) {}

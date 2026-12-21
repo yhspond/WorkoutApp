@@ -25,6 +25,8 @@ async function run(browser, scheme) {
     check(await p.evaluate(t => !document.querySelector({ calendar: '#v-cal', workout: '#v-ex', running: '#v-run' }[t]).hidden, t), `${t} 탭이 열림`);
   }
 
+  // 달력 위 알림창: 보이면 글자와 버튼이 있어야 해요 (아이폰에서 글자가 비던 문제)
+  check(await p.evaluate(() => { const b = document.querySelector('#bkBan'); return b.hidden || (document.querySelector('#bkTxt').textContent.trim().length > 0 && document.querySelector('#bkTxt').getBoundingClientRect().width > 40 && document.querySelectorAll('#bkBtns button').length === 2); }), '알림창 글자·버튼');
   // 운동 기록: 날짜 창 → 운동 기록 → 운동 추가 → 이름 자동 입력 → 저장 → 달력 통계
   await p.click('#tabs [data-t=calendar]'); await p.click('#bAdd'); await p.waitForTimeout(200);
   check(await p.textContent('#dyFree') === '운동 기록', "날짜 창 버튼 '운동 기록'");
@@ -35,6 +37,8 @@ async function run(browser, scheme) {
   await p.click('#edSave'); await p.waitForTimeout(200);
   await p.locator('#dDay [data-close]').click(); await p.waitForTimeout(150);
   check(/\d+일/.test(await p.textContent('#legend')), '달력 아래 부위별 통계');
+  await p.evaluate(() => localStorage.setItem('wk.ui', JSON.stringify({ bk: '2000-01-01', snz: '9999-12-31' }))); await p.reload(); await p.waitForTimeout(200);
+  check(await p.evaluate(() => !document.querySelector('#bkBan').hidden && /차례/.test(document.querySelector('#bkTxt').textContent)), '부위별 운동 안내');
 
   // 직접 추가 운동: 만들기 → 수정 → 기록 변화 → 삭제
   await p.click('#bAdd'); await p.click('#dyFree'); await p.click('#edAddEx');

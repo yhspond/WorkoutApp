@@ -354,7 +354,7 @@ dialog:focus,dialog:focus-visible{outline:none}
 
 <main>
   <section class="view" id="v-cal">
-    <div class="banner" id="bkBan" hidden style="margin:0 0 8px"><span id="bkTxt" style="word-break:keep-all"></span><span style="display:flex;gap:12px;flex:none;padding-right:2px"><button id="bkLater" style="color:var(--mute)">나중에</button><button id="bkNow">백업하기</button></span></div>
+    <div class="banner" id="bkBan" hidden style="margin:0 0 8px"><span id="bkTxt" style="flex:1 1 auto;min-width:0;word-break:keep-all;line-height:1.45"></span><span id="bkBtns" style="display:flex;gap:12px;flex:none;padding-right:2px"></span></div>
     <div id="wk"></div>
     <div id="cal"></div>
     <div class="legend" id="legend"></div>
@@ -1244,7 +1244,7 @@ $('#tplList').onclick = e => {
 };
 
 /* 운동 선택 */
-function openPick() { $('#pkQ').value = ''; pkPart = ''; pkGear = exGear; renderPick(); $('#dPick').showModal(); }
+function openPick(part) { $('#pkQ').value = ''; pkPart = part || ''; pkGear = exGear; renderPick(); $('#dPick').showModal(); }
 function renderPick() {
   const q = $('#pkQ').value.trim();
   $('#pkGear').innerHTML = gearChips(pkGear); $('#pkParts').innerHTML = partChips(pkPart);
@@ -1598,16 +1598,51 @@ const UI = () => lsGet('ui') || {};
 const setUI = o => lsSet('ui', { ...UI(), ...o });
 const daysSince = k => Math.round((parseKey(todayKey()) - parseKey(k)) / 864e5);
 function markBackup() { setUI({ bk: todayKey(), snz: '' }); paintBackup(); }
+/* 달력 위 알림창: 백업할 때가 되면 백업 알림, 아니면 부위별 운동 안내 */
+const MAIN_PARTS = ['가슴', '등', '하체', '어깨', '팔', '코어'];
+// 부위별 마지막 운동일과 최근 28일 횟수(같은 날 여러 번은 1번)
+function partStats() {
+  const tk = todayKey(), from = keyOf(new Date(parseKey(tk).getTime() - 27 * 864e5));
+  const last = {}, cnt = {}, today = new Set();
+  for (const { d, s } of allLogs()) {
+    if (d > tk) continue;
+    const ps = new Set(s.items.map(it => EX[it.ex]?.p).filter(p => MAIN_PARTS.includes(p)));
+    for (const p of ps) { if (!last[p] || d > last[p]) last[p] = d; if (d >= from) (cnt[p] = cnt[p] || new Set()).add(d); if (d === tk) today.add(p); }
+  }
+  return { last, cnt: Object.fromEntries(MAIN_PARTS.map(p => [p, cnt[p]?.size || 0])), today };
+}
+function partTip() {
+  if (!allLogs().length) return null;
+  const { last, cnt, today } = partStats();
+  // 가장 오래 안 한 부위(한 번도 안 했으면 먼저), 같으면 최근 4주 횟수가 적은 쪽
+  const next = [...MAIN_PARTS].sort((a, b) => (last[a] || '').localeCompare(last[b] || '') || cnt[a] - cnt[b])[0];
+  const mn = Math.min(...MAIN_PARTS.map(p => cnt[p])), mx = Math.max(...MAIN_PARTS.map(p => cnt[p]));
+  const weak = mx > mn ? MAIN_PARTS.filter(p => cnt[p] === mn && p !== next) : [];
+  const tag = p => `<span class="tag" style="--c:${PARTS[p]};margin:0 2px">${p}</span>`;
+  const ago = last[next] ? `마지막 ${daysSince(last[next])}일 전` : '아직 기록 없음';
+  let h = today.size ? `오늘 ${[...today].map(tag).join('')} 했어요. 다음은 ${tag(next)} 차례예요 · ${ago}` : `오늘은 ${tag(next)} 차례예요 · ${ago}`;
+  if (weak.length) h += `<br><small style="color:var(--mute)">최근 4주 ${weak.slice(0, 2).map(tag).join('')} ${mn}회로 가장 적어요</small>`;
+  return { h, part: next };
+}
 function paintBackup() {
-  const u = UI(), has = allLogs().length + S.run.length + S.rt.length > 0;
+  const u = UI(), has = allLogs().length + S.run.length + S.rt.length > 0, tk = todayKey();
   const n = u.bk ? daysSince(u.bk) : null;
   if ($('#sBk')) $('#sBk').textContent = n == null ? '아직 없음' : n === 0 ? '오늘' : `${n}일 전 (${u.bk.slice(5).replace('-', '.')})`;
-  const due = SOLO && has && (n == null || n >= 30) && !(u.snz && u.snz > todayKey());
-  $('#bkBan').hidden = !due;
-  if (due) $('#bkTxt').textContent = n == null ? '아직 백업한 적이 없어요. 파일로 보관해 두세요' : `마지막 백업이 ${n}일 전이에요. 파일로 보관해 두세요`;
+  const due = SOLO && has && (n == null || n >= 30) && !(u.snz && u.snz > tk);
+  const tip = !due && u.tipOff !== tk ? partTip() : null;
+  $('#bkBan').hidden = !due && !tip;
+  if (due) {
+    $('#bkTxt').textContent = n == null ? '아직 백업한 적이 없어요. 파일로 보관해 두세요' : `마지막 백업이 ${n}일 전이에요. 파일로 보관해 두세요`;
+    $('#bkBtns').innerHTML = '<button id="bkLater" style="color:var(--mute)">나중에</button><button id="bkNow">백업하기</button>';
+    $('#bkLater').onclick = () => { const d = parseKey(tk); d.setDate(d.getDate() + 7); setUI({ snz: keyOf(d) }); paintBackup(); };
+    $('#bkNow').onclick = () => saveBackupFile();
+  } else if (tip) {
+    $('#bkTxt').innerHTML = tip.h;
+    $('#bkBtns').innerHTML = '<button id="tipOff" style="color:var(--mute)">닫기</button><button id="tipGo">운동 시작</button>';
+    $('#tipOff').onclick = () => { setUI({ tipOff: tk }); paintBackup(); };
+    $('#tipGo').onclick = () => { openEditor('session', null, tk); setTimeout(() => openPick(tip.part), 50); };
+  }
 }
-$('#bkLater').onclick = () => { const d = parseKey(todayKey()); d.setDate(d.getDate() + 7); setUI({ snz: keyOf(d) }); paintBackup(); };
-$('#bkNow').onclick = () => saveBackupFile();
 $('#sFile').onclick = () => saveBackupFile();
 async function saveBackupFile() {
   let txt = backup();

@@ -336,6 +336,11 @@ dialog:focus,dialog:focus-visible{outline:none}
 .hbar div{height:8px;border-radius:4px;background:var(--cell);overflow:hidden}
 .hbar div i{display:block;height:100%;border-radius:4px;background:var(--grad,var(--acc))}
 .hbar em{font-style:normal;text-align:right;color:var(--mute);font-variant-numeric:tabular-nums;min-width:64px}
+[hidden]{display:none!important}
+.nmrow{display:flex;align-items:center;gap:6px;width:100%;text-align:left;font-size:14px;color:var(--mute);padding:2px 0 6px}
+.nmrow svg{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+.nmrow span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nmrow b{color:var(--ink);font-weight:700}
 </style>
 </head>
 <body>
@@ -391,9 +396,10 @@ dialog:focus,dialog:focus-visible{outline:none}
   <div class="dh"><button class="l" id="edCancel">취소</button><h2 id="edT"></h2><button class="r" id="edSave">저장</button></div>
   <div class="body">
     <input class="nm" id="edName" placeholder="운동 이름" maxlength="30">
+    <button class="nmrow" id="edNameRow" hidden><span id="edNameTxt"></span><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button>
     <div class="sws" id="edCol"></div>
     <div id="edItems"></div>
-    <button class="btn" id="edAddEx" style="margin-top:12px"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>운동 추가</button>
+    <div class="row2" style="margin-top:12px"><button class="btn" id="edRecent"><svg viewBox="0 0 24 24"><path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="8"/></svg>운동 기록</button><button class="btn" id="edAddEx"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>검색</button></div>
     <label class="fld" id="edMemoW" style="margin-top:14px"><span>메모</span><textarea id="edMemo" placeholder="컨디션, 느낀 점"></textarea></label>
     <div class="row2" id="edMore"></div>
     <div id="rest" hidden><b id="restT">1:30</b><div class="rb"><i id="restB"></i></div><button id="restAdd">+30초</button><button id="restSkip">건너뛰기</button></div>
@@ -401,9 +407,9 @@ dialog:focus,dialog:focus-visible{outline:none}
 </dialog>
 
 <dialog id="dPick">
-  <div class="dh"><button class="l xb" data-close aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M17 7 7 17M7 7l10 10"/></svg></button><h2>운동 추가</h2><span></span></div>
+  <div class="dh"><button class="l xb" data-close aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M17 7 7 17M7 7l10 10"/></svg></button><h2 id="pkT">운동 추가</h2><span></span></div>
   <div class="body" style="padding-top:4px">
-    <div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="pkQ" type="search" placeholder="운동 검색" autocomplete="off"></div>
+    <div class="search" id="pkSearch"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="pkQ" type="search" placeholder="운동 검색" autocomplete="off"></div>
     <div class="chips" id="pkGear"></div>
     <div class="chips" id="pkParts" style="padding-top:2px"></div>
     <div id="pkList"></div>
@@ -1125,11 +1131,22 @@ function openEditor(mode, obj, date, fromRt) {
   $('#edName').placeholder = mode === 'session' ? '운동 이름 (비우면 부위로)' : '루틴 이름 (예: 하체 A)';
   $('#edMemo').value = ED.o.memo || '';
   $('#edMemoW').hidden = mode !== 'session';
+  ED.nameEdit = false;
   renderEd();
   $('#dEd').showModal();
 }
+// 운동 기록에서는 이름 칸 대신 '기록 이름: ○○ ✎' 한 줄만 보여요. 누르면 고칠 수 있어요 (루틴은 이름 칸 그대로)
+function paintName() {
+  const ses = ED.mode === 'session', nm = ($('#edName').value || '').trim();
+  const showInput = !ses || ED.nameEdit;
+  $('#edName').hidden = !showInput;
+  $('#edNameRow').hidden = showInput || (!nm && !ED.o.items.length);
+  $('#edNameTxt').innerHTML = nm ? `기록 이름: <b>${esc(nm)}</b>` : `기록 이름: <b>${esc(mainPart(ED.o.items))} 운동</b> (자동)`;
+}
+$('#edNameRow').onclick = () => { ED.nameEdit = true; paintName(); $('#edName').focus(); };
 function renderEd() {
   const o = ED.o, ses = ED.mode === 'session';
+  paintName();
   const auto = PARTS[mainPart(o.items)];
   $('#edCol').innerHTML = COLORS.map(c => `<button data-c="${c}" style="--c:${c}" aria-label="색" aria-pressed="${(o.color || auto) === c}"></button>`).join('');
   $('#edItems').innerHTML = o.items.map((it, i) => {
@@ -1251,7 +1268,22 @@ $('#tplList').onclick = e => {
 };
 
 /* 운동 선택 */
-function openPick(part) { $('#pkQ').value = ''; pkPart = part || ''; pkGear = exGear; renderPick(); $('#dPick').showModal(); }
+function pickMode(recent) { $('#pkT').textContent = recent ? '운동 기록에서 고르기' : '운동 추가'; $('#pkSearch').hidden = $('#pkGear').hidden = $('#pkParts').hidden = recent; }
+// 전에 한 운동을 최근 순으로 (이번 기록에 이미 넣은 운동은 빼고), 지난번 최고 세트와 함께
+function openRecent() {
+  pickMode(true);
+  const seen = new Map(), have = new Set(ED.o.items.map(it => it.ex));
+  for (const { d, s } of allLogs()) for (const it of s.items) if (EX[it.ex] && !have.has(it.ex) && !seen.has(it.ex) && it.sets.some(x => +x.a || +x.b)) seen.set(it.ex, d);
+  const list = [...seen].slice(0, 25);
+  const more = `<button class="btn" id="pkAll" style="margin-top:12px"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>전체에서 검색</button>`;
+  $('#pkList').innerHTML = list.length ? list.map(([id, d]) => {
+    const e = EX[id], h = histOf(id).filter(x => x.d === d)[0], b = h ? bestSet(e.k, h.sets) : null;
+    return `<div class="ex" data-ex="${e.id}" role="button" tabindex="0"><span class="pic">${fig(e.pose)}</span><div><h4>${esc(e.n)}</h4><p><span class="tag" style="--c:${PARTS[e.p]}">${e.p}</span>지난번 ${d.slice(5).replace('-', '/')}${b && b.v ? ' · ' + esc(b.t) : ''}</p></div><button class="plus" data-addex="${e.id}" aria-label="${esc(e.n)} 추가">${ICON.plus}</button></div>`;
+  }).join('') + more : `<p class="empty">${seen.size || allLogs().length ? '전에 한 운동은 모두 넣었어요' : '아직 기록한 운동이 없어요'}</p>` + more;
+  $('#dPick').showModal();
+}
+$('#edRecent').onclick = () => openRecent();
+function openPick(part) { pickMode(false); $('#pkQ').value = ''; pkPart = part || ''; pkGear = exGear; renderPick(); $('#dPick').showModal(); }
 function renderPick() {
   const q = $('#pkQ').value.trim();
   $('#pkGear').innerHTML = gearChips(pkGear); $('#pkParts').innerHTML = partChips(pkPart);
@@ -1262,6 +1294,7 @@ $('#pkGear').onclick = e => { const b = e.target.closest('[data-g]'); if (b) { p
 $('#pkQ').oninput = renderPick;
 $('#pkParts').onclick = e => { const b = e.target.closest('[data-p]'); if (b) { pkPart = b.dataset.p; renderPick(); } };
 $('#pkList').onclick = e => {
+  if (e.target.closest('#pkAll')) { $('#dPick').close(); return setTimeout(() => openPick(), 30); }
   if (e.target.closest('#pkCx')) return openCx($('#pkQ').value.trim() || (ED?.mode === 'session' && ED.o.items.length === 0 ? $('#edName').value.trim() : ''));
   const a = e.target.closest('[data-addex]'); if (a) return addEx(a.dataset.addex);
   const r = e.target.closest('[data-ex]'); if (r) openInfo(r.dataset.ex, true);
@@ -1275,6 +1308,7 @@ function autoName() {
   let nm = ns.join(' · ');
   if (nm.length > 30) nm = `${ns[0]} 외 ${ns.length - 1}개`;
   ED.autoNm = nm; ED.o.name = nm; $('#edName').value = nm;
+  paintName();
 }
 function addEx(id) {
   const e = EX[id];

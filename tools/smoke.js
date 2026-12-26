@@ -33,6 +33,7 @@ async function run(browser, scheme) {
   await p.click('#dyFree'); await p.click('#edAddEx'); await p.waitForTimeout(150);
   await p.locator('#pkList [data-addex]').first().click(); await p.waitForTimeout(150);
   check((await p.inputValue('#edName')).length > 0, '운동 이름 자동 입력');
+  check(!(await p.isVisible('#edName')) && /기록 이름/.test(await p.textContent('#edNameRow')), '기록 이름은 한 줄로 표시');
   await p.fill('#edItems input[data-f="a"] >> nth=0', '20');
   await p.click('#edSave'); await p.waitForTimeout(200);
   await p.locator('#dDay [data-close]').click(); await p.waitForTimeout(150);
@@ -40,6 +41,12 @@ async function run(browser, scheme) {
   await p.evaluate(() => localStorage.setItem('wk.ui', JSON.stringify({ bk: '2000-01-01', snz: '9999-12-31' }))); await p.reload(); await p.waitForTimeout(200);
   check(await p.evaluate(() => !document.querySelector('#bkBan').hidden && /차례/.test(document.querySelector('#bkTxt').textContent)), '부위별 운동 안내');
 
+  // 운동 기록에서 고르기: 전에 한 운동이 나오고 한 번에 추가
+  await p.click('#bAdd'); await p.click('#dyFree'); await p.click('#edRecent'); await p.waitForTimeout(150);
+  check(await p.textContent('#pkT') === '운동 기록에서 고르기' && await p.locator('#pkList [data-addex]').count() > 0, '운동 기록에서 고르기 목록');
+  await p.locator('#pkList [data-addex]').first().click(); await p.waitForTimeout(150);
+  check(await p.locator('#edItems .blk').count() === 1, '운동 기록에서 추가');
+  await p.click('#edCancel'); await p.locator('#dDay [data-close]').click(); await p.waitForTimeout(100);
   // 직접 추가 운동: 만들기 → 수정 → 기록 변화 → 삭제
   await p.click('#bAdd'); await p.click('#dyFree'); await p.click('#edAddEx');
   await p.fill('#pkQ', '점검용 운동'); await p.waitForTimeout(150); await p.click('#pkCx');

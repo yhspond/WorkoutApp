@@ -338,6 +338,7 @@ dialog:focus,dialog:focus-visible{outline:none}
 .hbar em{font-style:normal;text-align:right;color:var(--mute);font-variant-numeric:tabular-nums;min-width:64px}
 [hidden]{display:none!important}
 .nmrow{display:flex;align-items:center;gap:6px;width:100%;text-align:left;font-size:14px;color:var(--mute);padding:2px 0 6px}
+.nmrow .cdot{width:12px;height:12px;border-radius:50%;flex:none}
 .nmrow svg{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
 .nmrow span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nmrow b{color:var(--ink);font-weight:700}
@@ -396,7 +397,7 @@ dialog:focus,dialog:focus-visible{outline:none}
   <div class="dh"><button class="l" id="edCancel">취소</button><h2 id="edT"></h2><button class="r" id="edSave">저장</button></div>
   <div class="body">
     <input class="nm" id="edName" placeholder="운동 이름" maxlength="30">
-    <button class="nmrow" id="edNameRow" hidden><span id="edNameTxt"></span><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button>
+    <button class="nmrow" id="edNameRow" hidden><i class="cdot" id="edDot"></i><span id="edNameTxt"></span><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button>
     <div class="sws" id="edCol"></div>
     <div id="edItems"></div>
     <div class="row2" style="margin-top:12px"><button class="btn" id="edRecent"><svg viewBox="0 0 24 24"><path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="8"/></svg>운동 기록</button><button class="btn" id="edAddEx"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>검색</button></div>
@@ -1130,17 +1131,21 @@ function openEditor(mode, obj, date, fromRt) {
   $('#edName').value = ED.o.name;
   $('#edName').placeholder = mode === 'session' ? '운동 이름 (비우면 부위로)' : '루틴 이름 (예: 하체 A)';
   $('#edMemo').value = ED.o.memo || '';
-  $('#edMemoW').hidden = mode !== 'session';
   ED.nameEdit = false;
   renderEd();
   $('#dEd').showModal();
 }
 // 운동 기록에서는 이름 칸 대신 '기록 이름: ○○ ✎' 한 줄만 보여요. 누르면 고칠 수 있어요 (루틴은 이름 칸 그대로)
+// 운동을 고르기 전에는 '운동 기록 | 검색' 버튼만 보여요. 고른 뒤에 이름 줄(색 점 포함)과 메모가 나오고,
+// 이름 줄을 누르면 이름과 색상을 함께 고쳐요. 루틴은 이름 칸을 위에 두고 색상은 운동을 고른 뒤에 보여요.
 function paintName() {
-  const ses = ED.mode === 'session', nm = ($('#edName').value || '').trim();
+  const ses = ED.mode === 'session', nm = ($('#edName').value || '').trim(), has = ED.o.items.length > 0;
   const showInput = !ses || ED.nameEdit;
   $('#edName').hidden = !showInput;
-  $('#edNameRow').hidden = showInput || (!nm && !ED.o.items.length);
+  $('#edNameRow').hidden = showInput || !has;
+  $('#edCol').hidden = !has || (ses && !ED.nameEdit);
+  $('#edMemoW').hidden = !ses || !has;
+  $('#edDot').style.background = ED.o.color || PARTS[mainPart(ED.o.items)];
   $('#edNameTxt').innerHTML = nm ? `기록 이름: <b>${esc(nm)}</b>` : `기록 이름: <b>${esc(mainPart(ED.o.items))} 운동</b> (자동)`;
 }
 $('#edNameRow').onclick = () => { ED.nameEdit = true; paintName(); $('#edName').focus(); };

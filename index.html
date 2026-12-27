@@ -342,6 +342,15 @@ dialog:focus,dialog:focus-visible{outline:none}
 .nmrow svg{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
 .nmrow span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nmrow b{color:var(--ink);font-weight:700}
+/* 휴식 타이머: 숫자 크게, 마지막 3초는 주황, 끝나면 3.5초 동안 주황으로 깜빡이고 사라져요 */
+#rest b{font-size:44px;font-weight:800;line-height:1;letter-spacing:-.02em;min-width:0;transition:color .2s}
+#rest.soon b{color:var(--acc)}
+#rest .msg{display:none}
+#rest.done{background:var(--acc);color:#fff;padding-top:18px;padding-bottom:calc(18px + env(safe-area-inset-bottom));justify-content:center;animation:restFlash .5s ease-in-out 7}
+#rest.done b,#rest.done .rb,#rest.done button{display:none}
+#rest.done .msg{display:block;font-size:26px;font-weight:800;letter-spacing:-.02em}
+@keyframes restFlash{0%,100%{opacity:1}50%{opacity:.3}}
+@media (prefers-reduced-motion:reduce){#rest.done{animation:none}}
 </style>
 </head>
 <body>
@@ -403,7 +412,7 @@ dialog:focus,dialog:focus-visible{outline:none}
     <div class="row2" style="margin-top:12px"><button class="btn" id="edRecent"><svg viewBox="0 0 24 24"><path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="8"/></svg>운동 기록</button><button class="btn" id="edAddEx"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>검색</button></div>
     <label class="fld" id="edMemoW" style="margin-top:14px"><span>메모</span><textarea id="edMemo" placeholder="컨디션, 느낀 점"></textarea></label>
     <div class="row2" id="edMore"></div>
-    <div id="rest" hidden><b id="restT">1:30</b><div class="rb"><i id="restB"></i></div><button id="restAdd">+30초</button><button id="restSkip">건너뛰기</button></div>
+    <div id="rest" hidden><b id="restT">1:30</b><span class="msg">휴식 끝! 다음 세트</span><div class="rb"><i id="restB"></i></div><button id="restAdd">+30초</button><button id="restSkip">건너뛰기</button></div>
   </div>
 </dialog>
 
@@ -1223,15 +1232,23 @@ $('#edCancel').onclick = () => { stopRest(); $('#dEd').close(); };
 
 /* 휴식 타이머 */
 let RT = null;
-function startRest(sec) { RT = { end: Date.now() + sec * 1000, total: sec }; $('#rest').hidden = false; tickRest(); clearInterval(RT.iv); RT.iv = setInterval(tickRest, 250); }
+function startRest(sec) { clearTimeout(restDoneT); $('#rest').classList.remove('done', 'soon'); RT = { end: Date.now() + sec * 1000, total: sec }; $('#rest').hidden = false; tickRest(); clearInterval(RT.iv); RT.iv = setInterval(tickRest, 250); }
 function tickRest() {
   if (!RT) return;
   const left = Math.max(0, (RT.end - Date.now()) / 1000);
   $('#restT').textContent = fmtT(Math.ceil(left));
   $('#restB').style.width = (left / RT.total * 100) + '%';
-  if (left <= 0) { stopRest(); toast('휴식 끝! 다음 세트 시작하세요'); }
+  $('#rest').classList.toggle('soon', left > 0 && left <= 3);
+  if (left <= 0) restDone();
 }
-function stopRest() { if (RT) clearInterval(RT.iv); RT = null; $('#rest').hidden = true; }
+let restDoneT = null;
+function restDone() {
+  clearInterval(RT.iv); RT = null;
+  const r = $('#rest'); r.classList.remove('soon'); r.classList.add('done');
+  clearTimeout(restDoneT); restDoneT = setTimeout(stopRest, 3500);
+}
+function stopRest() { if (RT) clearInterval(RT.iv); RT = null; clearTimeout(restDoneT); const r = $('#rest'); r.hidden = true; r.classList.remove('soon', 'done'); }
+$('#rest').addEventListener('click', e => { if ($('#rest').classList.contains('done')) stopRest(); });
 $('#restAdd').onclick = () => { if (RT) { RT.end += 30000; RT.total += 30; } };
 $('#restSkip').onclick = stopRest;
 

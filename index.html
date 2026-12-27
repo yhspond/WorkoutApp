@@ -480,6 +480,7 @@ dialog:focus,dialog:focus-visible{outline:none}
   <div class="body">
     <div class="sub" style="margin-top:0">운동</div>
     <div class="lrow"><span>세트 사이 휴식 타이머</span><select id="sRest" class="fld" style="margin:0;width:auto;font-size:16px;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg)"><option value="0">끔</option><option value="60">60초</option><option value="90">90초</option><option value="120">2분</option><option value="180">3분</option></select></div>
+    <label class="lrow"><span>휴식 끝 소리</span><input type="checkbox" class="sw" id="sSnd"></label>
     <div class="lrow"><span>한 주의 시작</span><select id="sFw" style="font-size:16px;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg)"><option value="0">일요일</option><option value="1">월요일</option></select></div>
     <div class="sub">데이터</div>
     <div class="lrow"><span>마지막 백업</span><span id="sBk" style="font-size:14px;color:var(--mute);text-align:right"></span></div>
@@ -1232,7 +1233,7 @@ $('#edCancel').onclick = () => { stopRest(); $('#dEd').close(); };
 
 /* 휴식 타이머 */
 let RT = null;
-function startRest(sec) { clearTimeout(restDoneT); $('#rest').classList.remove('done', 'soon'); RT = { end: Date.now() + sec * 1000, total: sec }; $('#rest').hidden = false; tickRest(); clearInterval(RT.iv); RT.iv = setInterval(tickRest, 250); }
+function startRest(sec) { if (S.set.snd !== false) audioUnlock(); clearTimeout(restDoneT); $('#rest').classList.remove('done', 'soon'); RT = { end: Date.now() + sec * 1000, total: sec }; $('#rest').hidden = false; tickRest(); clearInterval(RT.iv); RT.iv = setInterval(tickRest, 250); }
 function tickRest() {
   if (!RT) return;
   const left = Math.max(0, (RT.end - Date.now()) / 1000);
@@ -1241,10 +1242,33 @@ function tickRest() {
   $('#rest').classList.toggle('soon', left > 0 && left <= 3);
   if (left <= 0) restDone();
 }
+// 휴식 끝 소리: 아이폰은 화면을 누른 순간에만 소리를 준비할 수 있어서, 완료 체크로 타이머가 시작될 때 준비해 둬요.
+// audioSession 'ambient'는 듣고 있는 음악을 멈추지 않고 섞여 나오고, 무음 모드에서는 소리가 나지 않아요.
+let AC = null;
+function audioUnlock() {
+  try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch (e) {}
+  try {
+    if (!AC) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; AC = new C(); }
+    if (AC.state === 'suspended') AC.resume();
+    const b = AC.createBuffer(1, 1, 22050), src = AC.createBufferSource(); src.buffer = b; src.connect(AC.destination); src.start(0);
+  } catch (e) {}
+}
+function beep() {
+  if (!AC || S.set.snd === false) return;
+  try {
+    const t = AC.currentTime + 0.02;
+    for (const d of [0, 0.3]) {
+      const o = AC.createOscillator(), g = AC.createGain();
+      o.type = 'sine'; o.frequency.value = 880;
+      g.gain.setValueAtTime(0.0001, t + d); g.gain.exponentialRampToValueAtTime(0.6, t + d + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.22);
+      o.connect(g); g.connect(AC.destination); o.start(t + d); o.stop(t + d + 0.25);
+    }
+  } catch (e) {}
+}
 let restDoneT = null;
 function restDone() {
   clearInterval(RT.iv); RT = null;
-  const r = $('#rest'); r.classList.remove('soon'); r.classList.add('done');
+  const r = $('#rest'); r.classList.remove('soon'); r.classList.add('done'); beep();
   clearTimeout(restDoneT); restDoneT = setTimeout(stopRest, 3500);
 }
 function stopRest() { if (RT) clearInterval(RT.iv); RT = null; clearTimeout(restDoneT); const r = $('#rest'); r.hidden = true; r.classList.remove('soon', 'done'); }
@@ -1646,7 +1670,7 @@ $('#rqDel').onclick = () => { const b = $('#rqDel'); if (b.dataset.sure !== '1')
 
 /* ============ 설정 ============ */
 function renderSettings() {
-  $('#sRest').value = String(S.set.rest); $('#sFw').value = String(S.set.fw);
+  $('#sRest').value = String(S.set.rest); $('#sFw').value = String(S.set.fw); $('#sSnd').checked = S.set.snd !== false;
   $('#sDb').textContent = { cloud: 'Claude 계정에 저장 (기기 간 동기화)', local: '이 기기 브라우저에만 저장', err: '동기화 재시도 중', wait: '연결 중…' }[dbState];
   $('#sNo').textContent = SOLO ? '단독 버전은 연결 안 됨' : { ok: `연결됨 · ${NR.length}개`, load: '불러오는 중…', err: '불러오기 실패', off: '이 화면에선 사용 불가', wait: '연결 중…' }[nState];
   if (SOLO) $('#sDb').textContent = '이 아이폰에만 저장';
@@ -1758,6 +1782,7 @@ $('#sPick').onclick = () => $('#sFileIn').click();
 $('#sFileIn').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { importBackup(await f.text()); } catch (er) { toast('파일을 읽지 못했어요'); } e.target.value = ''; };
 $('#bSet').onclick = () => { renderSettings(); paintBackup(); $('#dSet').showModal(); };
 $('#sRest').onchange = e => { S.set = { ...S.set, rest: +e.target.value }; persist('set'); };
+$('#sSnd').onchange = e => { S.set = { ...S.set, snd: e.target.checked }; persist('set'); if (e.target.checked) { audioUnlock(); setTimeout(beep, 80); } };
 $('#sFw').onchange = e => { S.set = { ...S.set, fw: +e.target.value }; persist('set'); renderCal(); };
 $('#sCopy').onclick = async () => { try { await navigator.clipboard.writeText(backup()); markBackup(); toast('클립보드에 복사했어요. 메모 앱에 붙여 두세요'); } catch (e) { toast('복사하지 못했어요'); } };
 

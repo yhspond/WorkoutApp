@@ -351,6 +351,41 @@ dialog:focus,dialog:focus-visible{outline:none}
 #rest.done .msg{display:block;font-size:26px;font-weight:800;letter-spacing:-.02em}
 @keyframes restFlash{0%,100%{opacity:1}50%{opacity:.3}}
 @media (prefers-reduced-motion:reduce){#rest.done{animation:none}}
+/* 운동 통계: 부위 지도 색은 파란 한 색의 진하기(라이트 250→700, 다크 600→150, 검증 통과) */
+:root{--h1:light-dark(#84b9f3,#1757ac);--h2:light-dark(#338ced,#257de0);--h3:light-dark(#1b64be,#6aabf1);--h4:light-dark(#0e3d7e,#b6d5f8)}
+.bm{stroke:var(--panel);stroke-width:2;cursor:pointer}
+.bm.h0{fill:var(--cell)}.bm.h1{fill:var(--h1)}.bm.h2{fill:var(--h2)}.bm.h3{fill:var(--h3)}.bm.h4{fill:var(--h4)}
+.bm.sel{stroke:var(--ink);stroke-width:2.5}
+.bmhead{fill:var(--cell);stroke:var(--line);stroke-width:1.5}
+.bodymap{display:flex;justify-content:center;gap:18px;margin:6px 0 2px}
+.bodymap svg{width:118px;height:240px;stroke-linecap:butt}
+.bodymap figure{margin:0;text-align:center}
+.bodymap figcaption{font-size:12px;color:var(--mute);margin-top:2px}
+.bmleg{display:flex;justify-content:center;align-items:center;gap:6px;font-size:11px;color:var(--mute);flex-wrap:wrap}
+.bmleg i{display:inline-block;width:14px;height:10px;border-radius:3px;margin-right:2px;vertical-align:-1px}
+#bmInfo{text-align:center;font-size:14px;min-height:22px;margin:6px 0 2px}
+.prow{display:grid;grid-template-columns:14px 44px 1fr auto;gap:8px;align-items:center;font-size:14px;padding:7px 2px;border-bottom:1px solid var(--line);width:100%;text-align:left}
+.prow i{width:12px;height:12px;border-radius:3px}
+.prow .pbar{display:block;align-self:center;height:8px;border-radius:0 4px 4px 0;background:var(--cell);overflow:hidden}
+.prow .pbar b{display:block;height:100%;background:var(--ink);opacity:.75;border-radius:0 4px 4px 0}
+.prow em{font-style:normal;color:var(--mute);font-size:13px;font-variant-numeric:tabular-nums;text-align:right}
+.prow.sel{background:var(--cell);border-radius:8px}
+.trow{display:grid;grid-template-columns:1fr 88px auto;gap:10px;align-items:center;padding:10px 2px;border-bottom:1px solid var(--line);width:100%;text-align:left}
+.trow h4{margin:0;font-size:15px}.trow p{margin:2px 0 0;font-size:12px;color:var(--mute)}
+.trow em{font-style:normal;font-size:14px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.trow em small{display:block;font-size:11px;font-weight:600;color:var(--mute)}
+.spark{width:88px;height:28px;overflow:visible;stroke:none}
+.hchart{position:relative;margin:4px 0 6px}
+.hchart svg{width:100%;height:auto;display:block;fill:none;stroke:none;overflow:visible;touch-action:pan-y}
+.hchart .grid{stroke:var(--line);stroke-width:1}
+.hchart text{stroke:none}
+.hchart .ax{fill:var(--mute);font-size:10px}
+.hchart .ln{fill:none;stroke:var(--acc);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.hchart .dot{fill:var(--acc);stroke:var(--panel);stroke-width:2}
+.hchart .lab{fill:var(--ink);font-size:11px;font-weight:700}
+.hchart .cur{stroke:var(--mute);stroke-width:1}
+#hTip{position:absolute;top:-4px;transform:translateX(-50%);background:var(--ink);color:var(--bg);font-size:12px;font-weight:600;padding:3px 8px;border-radius:8px;white-space:nowrap;pointer-events:none}
+.hseg{display:inline-flex;margin-left:6px;vertical-align:1px}.hseg button{height:24px;padding:0 9px;font-size:12px}
 </style>
 </head>
 <body>
@@ -375,6 +410,9 @@ dialog:focus,dialog:focus-visible{outline:none}
     <div class="legend" id="legend"></div>
   </section>
   <section class="view" id="v-ex" hidden>
+    <div class="seg" id="exSeg" style="margin-top:6px"><button data-v="lib" aria-pressed="true">루틴·사전</button><button data-v="stat" aria-pressed="false">통계</button></div>
+    <div id="exStat" hidden></div>
+    <div id="exLib">
     <h2 class="sec">내 루틴 <small id="rtCount"></small></h2>
     <div id="rtList"></div>
     <h2 class="sec">추천 루틴 <small>눌러서 내 루틴에 추가</small></h2>
@@ -384,6 +422,7 @@ dialog:focus,dialog:focus-visible{outline:none}
     <div class="chips" id="exGear"></div>
     <div class="chips" id="exParts" style="padding-top:2px"></div>
     <div id="exList"></div>
+    </div>
   </section>
   <section class="view" id="v-run" hidden>
     <div class="seg" id="runSeg" style="margin-top:6px"><button data-v="race" aria-pressed="true">대회</button><button data-v="mine" aria-pressed="false">내 대회</button><button data-v="rec" aria-pressed="false">기록</button></div>
@@ -1294,8 +1333,87 @@ function renderEx() {
   const list = exFilter($('#exQ').value, exPart, exGear);
   $('#exCount').textContent = list.length + '개';
   $('#exList').innerHTML = exRows(list, false);
+  if (exSeg === 'stat') renderStat();
 }
 $('#exQ').oninput = () => renderEx();
+
+/* ============ 운동 통계 ============ */
+let exSeg = 'lib', stDays = 14, stSel = '';
+$('#exSeg').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; exSeg = b.dataset.v; $('#exSeg').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); $('#exLib').hidden = exSeg !== 'lib'; $('#exStat').hidden = exSeg !== 'stat'; if (exSeg === 'stat') renderStat(); };
+// 기간(오늘부터 거꾸로 days일, back만큼 앞의 기간) 동안 부위별 세트·운동한 날, 운동별 세트
+function statOf(days, back = 0) {
+  const end = new Date(parseKey(todayKey()).getTime() - back * days * 864e5), start = new Date(end.getTime() - (days - 1) * 864e5);
+  const a = keyOf(start), z = keyOf(end);
+  const part = {}, ex = {}, dayset = new Set(); let sets = 0, vol = 0;
+  for (const { d, s } of allLogs()) {
+    if (d < a || d > z) continue;
+    for (const it of s.items) {
+      const e = EX[it.ex]; if (!e) continue;
+      const done = it.sets.filter(x => x.ok), ss = (done.length ? done : it.sets).filter(x => +x.a || +x.b);
+      if (!ss.length) continue;
+      dayset.add(d); sets += ss.length;
+      if (e.k === 'w') vol += ss.reduce((t, x) => t + (+x.a || 0) * (+x.b || 0), 0);
+      const P = part[e.p] = part[e.p] || { sets: 0, days: new Set(), last: '' };
+      P.sets += ss.length; P.days.add(d); if (d > P.last) P.last = d;
+      const X = ex[it.ex] = ex[it.ex] || { sets: 0, days: new Set() }; X.sets += ss.length; X.days.add(d);
+    }
+  }
+  return { a, z, part, ex, days: dayset.size, sets, vol: Math.round(vol) };
+}
+const stCut = () => [3, 8, 14].map(n => Math.round(n * stDays / 14));
+const lvOf = n => { const c = stCut(); return !n ? 0 : n <= c[0] ? 1 : n <= c[1] ? 2 : n <= c[2] ? 3 : 4; };
+// 사람 모양: 앞(가슴·어깨·팔·코어·하체) / 뒤(등·어깨·팔·코어(허리)·하체)
+function bodySvg(st, back) {
+  const L = p => `class="bm h${lvOf(st.part[p]?.sets || 0)}${stSel === p ? ' sel' : ''}" data-p="${p}"`;
+  const t = p => `<title>${p} ${st.part[p]?.sets || 0}세트</title>`;
+  const head = '<circle class="bmhead" cx="60" cy="20" r="13"/><rect class="bmhead" x="54" y="32" width="12" height="9" rx="3"/>';
+  const sh = `<g ${L('어깨')}>${t('어깨')}<ellipse cx="33" cy="54" rx="12" ry="10"/><ellipse cx="87" cy="54" rx="12" ry="10"/></g>`;
+  const arms = `<g ${L('팔')}>${t('팔')}<rect x="20" y="64" width="13" height="38" rx="6"/><rect x="87" y="64" width="13" height="38" rx="6"/><rect x="17" y="104" width="12" height="36" rx="6"/><rect x="91" y="104" width="12" height="36" rx="6"/></g>`;
+  const legs = back
+    ? `<g ${L('하체')}>${t('하체')}<rect x="40" y="122" width="40" height="22" rx="9"/><rect x="40" y="146" width="18" height="46" rx="8"/><rect x="62" y="146" width="18" height="46" rx="8"/><rect x="42" y="195" width="14" height="44" rx="7"/><rect x="64" y="195" width="14" height="44" rx="7"/></g>`
+    : `<rect class="bmhead" x="41" y="122" width="38" height="12" rx="5"/><g ${L('하체')}>${t('하체')}<rect x="40" y="136" width="18" height="56" rx="8"/><rect x="62" y="136" width="18" height="56" rx="8"/><rect x="42" y="195" width="14" height="44" rx="7"/><rect x="64" y="195" width="14" height="44" rx="7"/></g>`;
+  const torso = back
+    ? `<g ${L('등')}>${t('등')}<path d="M44 44 H76 L80 60 L74 98 H46 L40 60 Z"/></g><g ${L('코어')}>${t('코어')}<rect x="46" y="100" width="28" height="20" rx="6"/></g>`
+    : `<g ${L('가슴')}>${t('가슴')}<rect x="40" y="45" width="19" height="25" rx="7"/><rect x="61" y="45" width="19" height="25" rx="7"/></g><g ${L('코어')}>${t('코어')}<rect x="44" y="72" width="32" height="48" rx="9"/></g>`;
+  return `<svg viewBox="0 0 120 244" width="118" height="240" aria-hidden="true">${head}${sh}${torso}${arms}${legs}</svg>`;
+}
+function renderStat() {
+  const st = statOf(stDays), pv = statOf(stDays, 1);
+  const dlt = (a, b) => a === b ? '<small>이전과 같음</small>' : `<small>이전보다 ${a > b ? '▲' : '▼'} ${Math.abs(a - b).toLocaleString()}</small>`;
+  const c = stCut(), lbl = ['0', `1–${c[0]}`, `${c[0] + 1}–${c[1]}`, `${c[1] + 1}–${c[2]}`, `${c[2] + 1}+`];
+  let h = `<div class="chips" id="stDays" style="padding-top:12px"><button data-d="14" aria-pressed="${stDays === 14}">최근 2주</button><button data-d="28" aria-pressed="${stDays === 28}">최근 4주</button></div>
+  <p class="note" style="margin:2px 2px 8px">${st.a.slice(5).replace('-', '.')} ~ ${st.z.slice(5).replace('-', '.')} · 이전 ${stDays}일과 비교</p>
+  <div class="kv" style="margin-top:0"><div><small>운동한 날</small><b>${st.days}일</b>${dlt(st.days, pv.days)}</div><div><small>총 세트</small><b>${st.sets}</b>${dlt(st.sets, pv.sets)}</div><div><small>볼륨</small><b>${st.vol ? (st.vol / 1000).toFixed(1) + 't' : '-'}</b>${st.vol || pv.vol ? `<small>무게×횟수 합</small>` : ''}</div></div>
+  <h2 class="sec" style="margin-top:14px">부위별 운동량 <small>세트 수</small></h2>
+  <div class="bodymap"><figure>${bodySvg(st, false)}<figcaption>앞</figcaption></figure><figure>${bodySvg(st, true)}<figcaption>뒤</figcaption></figure></div>
+  <div class="bmleg">${lbl.map((l, i) => `<span><i style="background:${i ? `var(--h${i})` : 'var(--cell)'};${i ? '' : 'box-shadow:inset 0 0 0 1px var(--line)'}"></i>${l}</span>`).join('')}<span>세트</span></div>
+  <div id="bmInfo"></div>`;
+  const rows = [...MAIN_PARTS, '전신', '유산소'].filter(p => MAIN_PARTS.includes(p) || st.part[p]);
+  const mx = Math.max(1, ...rows.map(p => st.part[p]?.sets || 0));
+  h += rows.map(p => { const P = st.part[p]; const n = P?.sets || 0; return `<button class="prow${stSel === p ? ' sel' : ''}" data-p="${p}"><i style="background:${MAIN_PARTS.includes(p) ? (n ? `var(--h${lvOf(n)})` : 'var(--cell)') : 'transparent'};${!n && MAIN_PARTS.includes(p) ? 'box-shadow:inset 0 0 0 1px var(--line)' : ''}"></i><span>${p}</span><span class="pbar"><b style="width:${n / mx * 100}%"></b></span><em>${n ? `${n}세트 · ${P.days.size}일 · ${P.last.slice(5).replace('-', '/')}` : '안 함'}</em></button>`; }).join('');
+  h += `<p class="note" style="margin:6px 2px 0">전신·유산소 운동은 사람 모양에 칠하지 않고 표에만 넣어요. 완료 체크한 세트가 있으면 그 세트만 세요.</p>`;
+  const exs = Object.entries(st.ex).sort((a, b) => b[1].sets - a[1].sets || b[1].days.size - a[1].days.size).slice(0, 12);
+  h += `<h2 class="sec" style="margin-top:16px">운동별 추이 <small>눌러서 그래프 보기</small></h2>`;
+  h += exs.length ? exs.map(([id, X]) => {
+    const e = EX[id], pts = histPoints(id, e, 'main'), last = pts[pts.length - 1], sp = pts.slice(-8);
+    let spark = '';
+    if (sp.length > 1) { const lo = Math.min(...sp.map(p => p.v)), hi = Math.max(...sp.map(p => p.v)), r = hi - lo || 1; spark = `<svg class="spark" viewBox="0 0 88 28"><path d="${sp.map((p, i) => `${i ? 'L' : 'M'}${(4 + i / (sp.length - 1) * 80).toFixed(1)} ${(24 - (p.v - lo) / r * 20).toFixed(1)}`).join(' ')}" fill="none" stroke="var(--acc)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="84" cy="${(24 - (sp[sp.length - 1].v - lo) / r * 20).toFixed(1)}" r="4" fill="var(--acc)" stroke="var(--panel)" stroke-width="2"/></svg>`; }
+    else spark = '<span class="note" style="margin:0;font-size:11px">기록 1번</span>';
+    const first = pts.find(p => p.u === last?.u), df = last && first ? Math.round((last.v - first.v) * 10) / 10 : 0;
+    return `<button class="trow" data-ex="${id}"><div><h4>${esc(e.n)}</h4><p>${e.p} · ${X.days.size}일 ${X.sets}세트</p></div>${spark}<em>${last ? esc(last.t) : '-'}<small>${pts.length > 1 ? (df ? `처음보다 ${df > 0 ? '+' : ''}${df}${last.u}` : '처음과 같음') : '첫 기록'}</small></em></button>`;
+  }).join('') : `<p class="empty">이 기간에 기록한 근력 운동이 없어요</p>`;
+  $('#exStat').innerHTML = h;
+  paintSel(st);
+}
+function paintSel(st) {
+  const P = stSel && st.part[stSel];
+  $('#bmInfo').innerHTML = stSel ? (P ? `<b>${stSel}</b> · ${P.sets}세트 · ${P.days.size}일 · 마지막 ${P.last.slice(5).replace('-', '/')}` : `<b>${stSel}</b> · 이 기간에 안 했어요`) : '<span class="note" style="margin:0">부위를 누르면 세트 수가 나와요</span>';
+}
+$('#exStat').onclick = e => {
+  const d = e.target.closest('[data-d]'); if (d) { stDays = +d.dataset.d; return renderStat(); }
+  const p = e.target.closest('[data-p]'); if (p) { stSel = stSel === p.dataset.p ? '' : p.dataset.p; return renderStat(); }
+  const x = e.target.closest('[data-ex]'); if (x) openInfo(x.dataset.ex, false);
+};
 $('#exParts').onclick = e => { const b = e.target.closest('[data-p]'); if (b) { exPart = b.dataset.p; renderEx(); } };
 $('#exGear').onclick = e => { const b = e.target.closest('[data-g]'); if (b) { exGear = b.dataset.g; renderEx(); } };
 $('#exList').onclick = e => { const r = e.target.closest('[data-ex]'); if (r) openInfo(r.dataset.ex, false); };
@@ -1420,17 +1538,74 @@ function bestSet(k, sets) {
   const u = k === 't' ? '초' : '회';
   return { v: n(r.a), t: `${n(r.a)}${u}${k === 'b' && n(r.b) ? ` +${n(r.b)}kg` : ''}`, u };
 }
+// 지표: main = 무게 운동은 최고 무게(맨몸이면 최다 횟수), reps = 무게 운동의 최다 횟수(시간 운동은 초)
+function histPoints(id, e, metric) {
+  return histOf(id).map(x => {
+    const b = bestSet(e.k, x.sets);
+    if (metric === 'reps') { const r = Math.max(...x.sets.map(y => +y.b || 0)); return { d: x.d, v: r, t: b.t }; }
+    return { d: x.d, v: b.v, t: b.t, u: b.u };
+  }).filter(x => x.v > 0);
+}
+const hasRepsView = e => (e.k === 'w' || e.k === 'wt') && histOf(e.id).some(x => x.sets.some(y => +y.a > 0));
+let HM = 'main';
+function chartSvg(pts, unit) {
+  const W = 320, H = 150, L = 34, R = 34, T = 16, B = 22;
+  const t0 = parseKey(pts[0].d).getTime(), t1 = parseKey(pts[pts.length - 1].d).getTime(), span = Math.max(1, t1 - t0);
+  let lo = Math.min(...pts.map(p => p.v)), hi = Math.max(...pts.map(p => p.v));
+  if (hi === lo) { lo = Math.max(0, lo - 1); hi = hi + 1; }
+  const raw = (hi - lo) / 2, mag = Math.pow(10, Math.floor(Math.log10(raw))), step = [1, 2, 5, 10].map(m => m * mag).find(v => v >= raw) || raw;
+  lo = Math.max(0, Math.floor(lo / step) * step); hi = Math.ceil(hi / step) * step; if (hi - lo < 2 * step) hi = lo + 2 * step;
+  const x = p => pts.length === 1 ? (L + W - R) / 2 : L + (parseKey(p.d).getTime() - t0) / span * (W - L - R);
+  const y = v => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
+  const nice = v => Math.round(v * 10) / 10;
+  let g = '';
+  for (const v of [lo, (lo + hi) / 2, hi]) g += `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text class="ax" x="${L - 6}" y="${y(v) + 3}" text-anchor="end">${nice(v)}</text>`;
+  const fd = d => `${+d.slice(5, 7)}/${+d.slice(8)}`;
+  g += `<text class="ax" x="${L}" y="${H - 4}">${fd(pts[0].d)}</text>`;
+  if (pts.length > 1) g += `<text class="ax" x="${W - R}" y="${H - 4}" text-anchor="end">${fd(pts[pts.length - 1].d)}</text>`;
+  const path = pts.map((p, i) => `${i ? 'L' : 'M'}${x(p).toFixed(1)} ${y(p.v).toFixed(1)}`).join(' ');
+  const last = pts[pts.length - 1];
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="날짜별 ${unit} 추이">${g}<line class="cur" id="hCur" x1="0" x2="0" y1="${T}" y2="${H - B}" visibility="hidden"/><path class="ln" d="${path}"/>${pts.map(p => `<circle class="dot" cx="${x(p)}" cy="${y(p.v)}" r="4.5"/>`).join('')}<text class="lab" x="${x(last) + 8}" y="${y(last.v) + 4}">${nice(last.v)}${unit}</text></svg><div id="hTip" hidden></div>`;
+}
 function histHtml(id, e) {
-  const h = histOf(id).map(x => ({ d: x.d, ...bestSet(e.k, x.sets) })).filter(x => x.v > 0);
-  if (!h.length) return `<div class="sub">기록 변화</div><p class="note" style="margin:0">이 운동을 기록하면 날짜별 ${e.k === 'w' ? '무게' : e.k === 't' ? '시간' : '횟수'} 변화가 여기에 나와요.</p>`;
-  const last = h.slice(-8), mx = Math.max(...last.map(x => x.v)), first = h[0], end = h[h.length - 1];
-  const sameU = first.u === end.u, diff = Math.round((end.v - first.v) * 10) / 10;
-  const sum = h.length > 1 && sameU ? `처음(${first.d.slice(2).replace(/-/g, '.')})보다 <b style="color:${diff > 0 ? 'var(--acc)' : 'inherit'}">${diff > 0 ? '+' : ''}${diff}${end.u}</b>` : `${h.length}번 기록`;
-  return `<div class="sub">기록 변화 <span style="font-weight:600">· ${sum}</span></div>` + last.map(x => `<div class="hbar"><span>${x.d.slice(5).replace('-', '.')}</span><div><i style="width:${Math.max(8, x.v / mx * 100)}%;${x.v === mx ? '' : 'opacity:.55'}"></i></div><em>${esc(x.t)}</em></div>`).join('') + (h.length > 8 ? `<p class="note" style="margin:4px 0 0">최근 8번만 보여요 (전체 ${h.length}번)</p>` : '');
+  const reps = hasRepsView(e), metric = reps && HM === 'reps' ? 'reps' : 'main';
+  const pts = histPoints(id, e, metric);
+  if (!pts.length) return `<div class="sub">기록 변화</div><p class="note" style="margin:0">이 운동을 기록하면 날짜별 ${e.k === 'w' ? '무게' : e.k === 't' ? '시간' : '횟수'} 변화가 그래프로 나와요.</p>`;
+  const unit = metric === 'reps' ? (e.k === 'wt' ? '초' : '회') : pts[pts.length - 1].u || '';
+  const same = pts.filter(p => (p.u || unit) === unit), first = same[0], end = same[same.length - 1];
+  const diff = Math.round((end.v - first.v) * 10) / 10;
+  const sum = same.length > 1 ? `처음(${first.d.slice(2).replace(/-/g, '.')})보다 <b style="color:var(--ink)">${diff > 0 ? '+' : ''}${diff}${unit}</b>` : `${pts.length}번 기록`;
+  const tog = reps ? `<span class="seg hseg" id="hSeg"><button data-m="main" aria-pressed="${metric === 'main'}">무게</button><button data-m="reps" aria-pressed="${metric === 'reps'}">${e.k === 'wt' ? '시간' : '횟수'}</button></span>` : '';
+  const rows = pts.slice(-8), mx = Math.max(...rows.map(x => x.v));
+  return `<div class="sub" style="display:flex;align-items:center;flex-wrap:wrap;gap:4px">기록 변화 <span style="font-weight:600">· ${sum}</span>${tog}</div>
+  <div class="hchart" id="hChart" data-id="${id}">${chartSvg(same.length ? same : pts, unit)}</div>`
+  + rows.map(x => `<div class="hbar"><span>${x.d.slice(5).replace('-', '.')}</span><div><i style="width:${Math.max(8, x.v / mx * 100)}%;${x.v === mx ? '' : 'opacity:.55'}"></i></div><em>${esc(metric === 'reps' ? x.v + unit : x.t)}</em></div>`).join('') + (pts.length > 8 ? `<p class="note" style="margin:4px 0 0">표는 최근 8번만 보여요 (전체 ${pts.length}번, 그래프는 전체)</p>` : '');
+}
+// 그래프 점 누르기/끌기: 가장 가까운 날짜의 값을 보여 줘요
+function bindChart(id, e) {
+  const box = $('#hChart'); if (!box) return;
+  const svg = box.querySelector('svg'), tip = $('#hTip'), cur = $('#hCur');
+  const metric = hasRepsView(e) && HM === 'reps' ? 'reps' : 'main';
+  const all = histPoints(id, e, metric), unit = metric === 'reps' ? (e.k === 'wt' ? '초' : '회') : all[all.length - 1]?.u || '';
+  const pts = all.filter(p => (p.u || unit) === unit);
+  const dots = [...svg.querySelectorAll('.dot')];
+  const show = ev => {
+    const r = svg.getBoundingClientRect(), sx = (ev.clientX - r.left) / r.width * 320;
+    let k = 0, best = 1e9; dots.forEach((d, i) => { const dx = Math.abs(+d.getAttribute('cx') - sx); if (dx < best) { best = dx; k = i; } });
+    const d = dots[k], p = pts[k]; if (!d || !p) return;
+    cur.setAttribute('x1', d.getAttribute('cx')); cur.setAttribute('x2', d.getAttribute('cx')); cur.setAttribute('visibility', 'visible');
+    tip.hidden = false; tip.textContent = `${+p.d.slice(5, 7)}/${+p.d.slice(8)} · ${metric === 'reps' ? p.v + unit : p.t}`;
+    tip.style.left = (+d.getAttribute('cx') / 320 * r.width) + 'px';
+  };
+  svg.onpointerdown = svg.onpointermove = show;
+  svg.onpointerleave = () => { tip.hidden = true; cur.setAttribute('visibility', 'hidden'); };
+  if ($('#hSeg')) $('#hSeg').onclick = ev => { const b = ev.target.closest('[data-m]'); if (!b) return; HM = b.dataset.m; openInfo(id, !!$('#inAdd')); };
 }
 
 /* 운동 설명 */
+let infoId = '';
 function openInfo(id, canAdd) {
+  if (infoId !== id) { HM = 'main'; infoId = id; }
   const e = EX[id]; if (!e) return;
   const b = bestOf(id);
   $('#inT').textContent = e.n;
@@ -1442,11 +1617,12 @@ function openInfo(id, canAdd) {
   ${canAdd ? `<button class="btn pri" id="inAdd">이 운동 추가</button>` : ''}
   ${e.custom ? `<div class="row2" style="margin-top:10px"><button class="btn" id="inCxEd">운동 정보 수정</button><button class="btn del" id="inCxDel">이 운동 삭제</button></div>` : ''}`;
   if (canAdd) $('#inAdd').onclick = () => addEx(id);
+  bindChart(id, e);
   if (e.custom) {
     $('#inCxEd').onclick = () => { $('#dInfo').close(); openCx('', id); };
     $('#inCxDel').onclick = () => { const b = $('#inCxDel'); if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '한 번 더 누르면 삭제'; return; } S.cx = (S.cx || []).map(c => c.id === id ? { ...c, hide: true } : c); persist('cx'); loadCx(); $('#dInfo').close(); renderEx(); if ($('#dPick').open) renderPick(); toast('운동을 목록에서 지웠어요. 지난 기록은 그대로 남아요'); };
   }
-  $('#dInfo').showModal();
+  if (!$('#dInfo').open) $('#dInfo').showModal();
 }
 
 /* ============ 러닝 탭 ============ */

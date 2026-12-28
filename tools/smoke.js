@@ -65,6 +65,12 @@ async function run(browser, scheme) {
   check(await p.locator('#exList .ex').count() === 0, '직접 추가 운동 삭제');
   await p.fill('#exQ', '');
 
+  // 운동 통계: 사람 모양, 부위 표, 운동별 추이 → 그래프
+  await p.click('#tabs [data-t=workout]'); await p.locator('#exSeg [data-v="stat"]').click(); await p.waitForTimeout(200);
+  check(await p.locator('#exStat .bodymap svg').count() === 2 && await p.locator('#exStat .prow').count() >= 6, '운동 통계 부위 지도·표');
+  check((await p.locator('#exStat .bodymap svg').first().boundingBox()).width > 80, '사람 모양 크기');
+  if (await p.locator('#exStat .trow').count()) { await p.locator('#exStat .trow').first().click(); await p.waitForTimeout(200); check(await p.locator('#hChart svg').count() === 1, '운동별 그래프'); await p.click('#dInfo [data-close]'); }
+  await p.locator('#exSeg [data-v="lib"]').click();
   // 러닝: 대회 목록, 업데이트 날짜, 대회 창, 기록 추가
   await p.click('#tabs [data-t=running]'); await p.waitForTimeout(150);
   check(/최근 업데이트 \d{4}\.\d\d\.\d\d/.test(await p.locator('#runBody .note').first().textContent()), '대회 목록 업데이트 날짜');

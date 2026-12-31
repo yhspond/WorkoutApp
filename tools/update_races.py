@@ -22,7 +22,7 @@ SITE = 'https://marathongo.co.kr'
 CACHE = os.environ.get('RACE_CACHE') or '/tmp/marathongo-cache'
 
 # 새로 넣지 않을 대회 (이름에 포함되면 제외) / 정확한 이름이 같으면 제외
-SKIP_NAMES = ('네버스탑', '제40회UTMBINDEX/ITRA 지리산 종주')
+SKIP_NAMES = ('네버스탑', '제40회UTMBINDEX/ITRA 지리산 종주', '제39회UTMB INDEX/ITRA지리산트레킹', '온라인')
 SKIP_EXACT = {'전북특별자치도 3.1절 마라톤'}
 # 원본 사이트 오타 바로잡기
 FIX_PLACE = {'화엄사주차징': '화엄사 주차장', '화엄사,중산리,중산리': '화엄사·중산리',
@@ -207,7 +207,7 @@ def main():
 
     new, seen = [], []
     for o in sorted((o for o in fut if o['raceDetailUrl'] not in used), key=lambda o: o['raceDate']):
-        if any(x in o['raceName'] for x in SKIP_NAMES) or o['raceName'] in SKIP_EXACT or o.get('region') == '전국':
+        if any(x in o['raceName'] for x in SKIP_NAMES) or o['raceName'] in SKIP_EXACT or o.get('region') == '전국' or '전국 어디서나' in (o.get('place') or ''):
             continue
         if any(x['raceDate'] == o['raceDate'] and place(x) == place(o) and (core(x['raceName']) in core(o['raceName']) or core(o['raceName']) in core(x['raceName']) or nurl(x.get('homepageUrl')) == nurl(o.get('homepageUrl'))) for x in seen):
             log.append(f'  (중복 제외) {o["raceDate"]} {o["raceName"]}')

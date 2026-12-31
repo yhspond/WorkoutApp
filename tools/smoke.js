@@ -85,6 +85,7 @@ async function run(browser, scheme) {
 
   // 설정: 백업 붙여넣기 가져오기
   await p.click('#bSet'); await p.waitForTimeout(150);
+  check(await p.isVisible('#sFile') && await p.isVisible('#sPick') && await p.isVisible('#sCopy'), '백업 버튼(파일 저장·파일 열기·복사) 보임');
   await p.fill('#sIn', '```json\n{"run":[{"id":"smoke-1","src":"l","name":"가져온 런","d":"2026-01-01","km":5,"time":"30:00"}]}\n```');
   await p.click('#sImp'); await p.waitForTimeout(200);
   check(/합쳤어요/.test(await p.textContent('#toast')), '백업 가져오기');

@@ -502,7 +502,6 @@ dialog:focus,dialog:focus-visible{outline:none}
     <label class="fld"><span>장소</span><input id="rqPlace" placeholder="여의도"></label>
     <label class="fld"><span>홈페이지</span><input id="rqUrl" inputmode="url" placeholder="대회 홈페이지 주소"></label>
     <p class="note" id="rqPace"></p>
-    <label class="lrow"><span>노션 '러닝(마라톤) 기록' DB에도 저장</span><input type="checkbox" class="sw" id="rqNotion"></label>
     <p class="note" id="rqNote"></p>
     <div id="rqPhW"><div class="sub">사진</div><div class="phs" id="rqPh"></div><input type="file" id="rqPhIn" accept="image/*" hidden></div>
     <button class="btn del" id="rqDel" style="margin-top:14px">이 기록 삭제</button>
@@ -524,8 +523,7 @@ dialog:focus,dialog:focus-visible{outline:none}
     <div class="sub">데이터</div>
     <div class="lrow"><span>마지막 백업</span><span id="sBk" style="font-size:14px;color:var(--mute);text-align:right"></span></div>
     <div class="lrow"><span>운동 기록 저장</span><span id="sDb" style="font-size:14px;color:var(--mute);text-align:right"></span></div>
-    <div class="lrow"><span>노션 마라톤 기록</span><span id="sNo" style="font-size:14px;color:var(--mute);text-align:right"></span></div>
-    <div class="row2"><button class="btn" id="sCopy">백업 복사</button><button class="btn" id="sFile" hidden>백업 파일 저장</button></div>
+    <div class="row2"><button class="btn" id="sCopy">백업 복사</button><button class="btn" id="sFile">백업 파일 저장</button></div>
     <label class="fld" style="margin-top:12px"><span>백업 붙여넣어 가져오기</span><textarea id="sIn" placeholder="다른 기기나 버전에서 '백업 복사'한 내용을 여기에 붙여넣으세요"></textarea></label>
     <div class="row2"><button class="btn" id="sImp">붙여넣기 가져오기</button><button class="btn" id="sPick">백업 파일 열기</button></div>
     <input type="file" id="sFileIn" accept=".json,.txt,application/json,text/plain" hidden>
@@ -734,19 +732,21 @@ const TPL = [
 /* ============ 마라톤 대회 (2026.12 기준 수집) ============ */
 // [날짜, 이름, 지역, 거리(|), 접수]
 // 대회 목록을 고칠 때마다 RACES_AT도 그 날짜로 바꿔요 (러닝 탭 대회 목록 위에 표시)
-const RACES_AT = '2026-12-24';
+const RACES_AT = '2026-12-31';
 // [날짜, 이름, 지역, 종목, 접수 메모, 집결지, 공식 홈페이지, 접수 마감일] — 집결지·홈페이지는 마라톤GO(2026.12.16 기준)
 const RACES = [
   ['2027-01-01', '제11회 새해일출런', '서울', 'H|10K|5K', '접수 마감', '신정교하부육상트랙구장', 'http://www.xn--zl2bt5ndwfh3g20k.kr/', '2026-12-08'],
   ['2027-01-03', '제19회 전국새해알몸마라톤', '대구', '10K|5K', '접수 마감', '대구 수성구 미술관로 88', 'http://r.dgrunner.co.kr', '2026-12-10'],
   ['2027-01-09', '서울 불암산트레일', '서울', '트레일|12K', '1.8 마감', '불암산자연공원관리사무소', 'http://www.mtrailrun.kr/', '2027-01-08'],
   ['2027-01-10', '제21회 여수해양마라톤', '전남 여수', 'F|H|10K|5K', '접수 마감', '여수 진남경기장', 'http://ysmarathon.co.kr/info/summary', '2026-12-18'],
-  ['2027-01-10', '전마협 새해 동계 마라톤', '충남 금산', 'H|10K|5K', '선착순 · 12.30 마감', '금산 인삼 엑스포광장 주차장', 'http://mara1080.com/event/2c881231-b5dd-4ae8-a587-c02d539566af', '2026-12-30'],
+  ['2027-01-10', '전마협 새해 동계 마라톤', '충남 금산', 'H|10K|5K', '접수 마감', '금산 인삼 엑스포광장 주차장', 'http://mara1080.com/event/2c881231-b5dd-4ae8-a587-c02d539566af', '2026-12-30'],
   ['2027-01-10', '제20회 제천 의림지 알몸마라톤', '충북 제천', '7K', '12.31 마감', '제천 의림지박물관 광장', 'http://jcaaf.com/', '2026-12-31'],
+  ['2027-01-16', '전마협 새해맞이 무료초청10k 런', '충남', '10K|5K', '1.10 마감', '금산세계인삼엑스포광장', 'http://mara1080.com/event/a78b48b3-2703-4fda-bdc7-5598f5154fc5', '2027-01-10'],
   ['2027-01-17', '광주 무등산트레일', '광주', '트레일|20K', '1.16 마감', '증심사버스종점 표지석앞', 'http://www.mtrailrun.kr/', '2027-01-16'],
   ['2027-01-23', '북극곰 마라톤', '서울 영등포', 'H|10K|5K', '선착순 · 1.17 마감', '신정교 하부 영롱이 억새구장', 'http://polarbearrun.kr', '2027-01-17'],
+  ['2027-01-23', '똥바람 알통구보대회', '강원', '6.32K', '1.15 마감', '철원군 승일공원 일원', 'http://winterrun.co.kr', '2027-01-15'],
   ['2027-01-24', '스노우 트레일 런 태백', '강원 태백', '트레일', '선착순 · 12.31 마감', '태백 고원체육관', 'http://snowtrail.kr', '2026-12-31'],
-  ['2027-01-30', '동계훈련마라톤대회', '경기', '32K|H|10K', '12.30 마감', '화성궁평항일원', 'http://kihogprun.co.kr', '2026-12-30'],
+  ['2027-01-30', '동계훈련마라톤대회', '경기', '32K|H|10K', '접수 마감', '화성궁평항일원', 'http://kihogprun.co.kr', '2026-12-30'],
   ['2027-01-30', '대관령시리즈 겨울편 트레일런&트레킹', '강원', '트레일|10K|5K', '1.8 마감', '대관령 하늘목장', 'http://daegwallyeongrun.com/ko', '2027-01-08'],
   ['2027-01-31', '평창 대관령 알몸마라톤', '강원 평창', '10K|5K', '1.31 마감', '대관령눈꽃축제장', 'http://mara1080.com/event/d243ad5f-f193-4e72-9c7e-c46969437cf8', '2027-01-31'],
   ['2027-02-13', '전마협 고흥 누리호 마라톤', '전남 고흥', '10K|5K', '', '고흥만 수변노을공원', 'http://mara1080.com/event/f3c362bc-532f-4f3c-bc21-76d3023bfb3a', ''],
@@ -768,10 +768,13 @@ const RACES = [
   ['2027-02-28', '제11회 산불조심한국 서울마라톤', '서울', 'F|H|10K|6K', '1.31 마감', '수서 광평교', 'http://www.nobulrun.com/', '2027-01-31'],
   ['2027-03-01', '머니투데이방송 삼일절 마라톤', '서울 광진', 'H|10K|5K', '선착순 · 1.31 마감', '뚝섬한강공원 수변무대', 'https://mara1080.com/event/83acaaf1-1e30-411a-ac71-5e909ba1f7d9', '2027-01-31'],
   ['2027-03-01', '서대문독립민주마라톤', '서울', '10K|5K|3.1K', '1.28 마감', '서대문형무소공원', 'http://sdmrun.com', '2027-01-28'],
+  ['2027-03-01', '3·1절 108주년 기념 마라톤', '경기', 'H|10K|5K', '2.5 마감', '국립인천대학교 송도캠퍼스 동문', 'http://31day.co.kr/', '2027-02-05'],
   ['2027-03-06', '안양천 새봄맞이 마라톤', '서울 영등포', 'H|10K|5K', '선착순 · 2.28 마감', '신정교 하부 영롱이 억새구장', 'http://new-spring.kr/', '2027-02-28'],
+  ['2027-03-06', '김해 부추 마라톤', '경남', 'H|10K|5K', '2.24 마감', '김해대동생태체육공원 축구장', 'http://www.gimhae-buchu.kr/', '2027-02-24'],
   ['2027-03-07', '무주반딧불 하프마라톤', '전북 무주', 'H|10K|5K', '선착순 · 2.15 마감', '무주 등나무운동장', 'http://mara1080.com/event/6b68a627-24cf-4844-ac1d-9358b2a54227', '2027-02-15'],
   ['2027-03-07', '부천국제10km로드레이스', '경기 부천', '10K', '선착순 · 1.6 마감', '부천시청 차없는거리', 'http://bskrun.co.kr/', '2027-01-06'],
   ['2027-03-07', '제15회 안중근 평화 마라톤', '서울', 'H|10K|5K', '2.28 마감', '여의도한강공원 물빛광장', 'http://ajgrun.kr/', '2027-02-28'],
+  ['2027-03-07', '서울 관악산트레일', '서울', '트레일|14K', '1.16 마감', '낙성공원동상앞(낙성대로77)', 'http://www.mtrailrun.kr/', '2027-01-16'],
   ['2027-03-13', '금산 인삼 웰빙 마라톤', '충남 금산', 'H|10K|5K', '선착순 · 1.31 마감', '금산인삼엑스포주차장', 'http://mara1080.com/event/6397382b-be8d-4aee-b724-68f9fad03f29', '2027-01-31'],
   ['2027-03-13', '제21회 창녕부곡온천마라톤', '경남 창녕', 'H|10K|5K', '1.8 마감', '창녕스포츠파크 5구장', 'http://www.cngmarathon.co.kr', '2027-01-08'],
   ['2027-03-13', '제5회 코리아 오픈 레이스', '서울', 'H|10K|5K', '1.31 마감', '서울 뚝섬한강공원 수변광장', 'http://www.koreaopenrace.com', '2027-01-31'],
@@ -792,13 +795,17 @@ const RACES = [
   ['2027-03-28', '제34회 315마라톤', '경남', '10K|5K', '2.28 마감', '3.15해양누리공원', 'http://www.masanmarathon.or.kr/', '2027-02-28'],
   ['2027-04-03', '버닝런', '서울', '10K|7K|5K', '1.4 접수 시작 · 3.2 마감', '한강공원 여의도 너른들판', 'http://www.burningrun.co.kr', '2027-03-02'],
   ['2027-04-03', '장수트레일레이스 Spring 노스페이스', '전북', '트레일|70K', '2.21 마감', '장수종합경기장', 'http://rocknrun.kr', '2027-02-21'],
+  ['2027-04-03', '제2회 영암벚꽃전국마라톤대회', '전남', '10K|5K', '2.28 마감', '왕인박사유적지 일원', 'http://yeongamrun.kr/', '2027-02-28'],
   ['2027-04-04', '영주소백산마라톤', '경북 영주', 'F|H|10K|5K', '12.31 마감', '영주시민운동장', 'http://www.sobaekmarathon.go.kr', '2026-12-31'],
+  ['2027-04-04', '서울봄꽃레이스', '서울', 'H|10K|5K', '3.15 마감', '신정교하부육상트랙구장', 'http://www.xn--js0b99nl8d01ed7b48jylb.kr/', '2027-03-15'],
+  ['2027-04-04', '국립창원대&MBC경남 제3회 벚꽃마라톤', '경남', '10K|5K', '1.11 접수 시작 · 2.12 마감', '국립창원대학교 일원', 'http://run.cwnu.ac.kr', '2027-02-12'],
   ['2027-04-10', '제16회 양천마라톤', '서울 양천', 'H|10K|5K', '1.16 접수 시작 · 2.1 마감', '(목동) 안양천 해마루축구장', 'http://ycrun.com', '2027-02-01'],
   ['2027-04-10', '월드런 마라톤 페스타', '충남', 'F|H|10K', '3.31 마감', '금산세계인삼엑스포광장', 'http://mara1080.com/event/3dfc6737-6633-40a0-bffb-0d07c69d638a', '2027-03-31'],
   ['2027-04-10', '제23회 청남대울트라마라톤대회', '충북', '울트라|100K', '1.1 접수 시작 · 2.28 마감', '청남대', 'http://cndu.kr', '2027-02-28'],
+  ['2027-04-10', '성남 런 페스티벌(예정)', '경기', '10K|5K', '1.20 접수 시작 · 2.22 마감', '탄천종합운동장', 'http://www.snrun.co.kr', '2027-02-22'],
   ['2027-04-11', '인천 K-마라톤', '인천', 'F|10K|5K', '접수 마감', '인천아시아드주경기장(예정)', 'http://k-player.or.kr/incheon2027', '2026-11-30'],
   ['2027-04-11', '안양천 벚꽃 마라톤', '서울', 'H|10K|5K', '4.4 마감', '안양천 영롱이 억새구장', 'http://flowerrun.kr/', '2027-04-04'],
-  ['2027-04-11', '부안해변마라톤', '전북', 'H|10K|5K', '12.30 접수 시작 · 1.31 마감', '부안군 변산해수욕장', 'http://buan.myrunup.kr', '2027-01-31'],
+  ['2027-04-11', '부안해변마라톤', '전북', 'H|10K|5K', '1.31 마감', '부안군 변산해수욕장', 'http://buan.myrunup.kr', '2027-01-31'],
   ['2027-04-11', '고래마라톤', '울산', 'H|10K|5K', '', '울산광역시 태화강 둔치', '', ''],
   ['2027-04-17', '무안 해안 노을길 걷기 및 마라톤', '전남', 'H|10K|5K', '3.31 마감', '무안 낙지공원', 'https://mara1080.com/event/8f263431-f721-425d-b16a-e20727c3e11e', '2027-03-31'],
   ['2027-04-18', '오션뷰 기장바다마라톤', '부산 기장', 'H|10K', '12.31 마감', '오시리아 동부산관광9로', 'http://www.badarun.co.kr', '2026-12-31'],
@@ -806,7 +813,9 @@ const RACES = [
   ['2027-04-18', '무등산 더블하트 트레일런', '광주', '트레일', '선착순 · 3.30 마감', '조선대학교', 'http://www.cuk-sports.com/', '2027-03-30'],
   ['2027-04-18', '제6회 산악울트라 UTMB,ITRA', '서울', '울트라|90K', '접수 마감', '수서역7번출구', 'http://koreatrail.net', '2026-12-15'],
   ['2027-04-18', '송도이봉주 마라톤', '인천', 'H|10K|5K', '3.19 마감', '인천대학교 송도캠퍼스', 'http://runsongdo.co.kr', '2027-03-19'],
+  ['2027-04-23', '제18회 성지순례222 울트라마라톤', '서울', '울트라|222K', '1.10 접수 시작 · 3.31 마감', '명동대성당 가톨릭회관', 'http://cprun222k.com', '2027-03-31'],
   ['2027-04-24', '강릉 옥계헌화로11k RUN', '강원', '10K|11K', '1.11 접수 시작 · 2.15 마감', '강릉시 옥계면', 'http://www.강릉헌화로11k.com', '2027-02-15'],
+  ['2027-04-24', '서천마라톤', '충남', 'H|10K|5K', '2.28 마감', '서천종합운동장', 'http://scrun.co.kr/', '2027-02-28'],
   ['2027-04-25', '통일기원포항마라톤', '경북 포항', 'H|10K|5K', '1.31 마감', '포항종합운동장', 'http://www.phrun.co.kr/', '2027-01-31'],
   ['2027-04-25', '제25회 울산커플마라톤', '울산', '10K|5K', '1.6 접수 시작 · 2.14 마감', '울산대공원 남문광장', 'http://run.ksilbo.co.kr', '2027-02-14'],
   ['2027-05-02', '제5회 덕유산 육십령 구천동종주', '경남', '트레일|33K', '3.30 마감', '육십령휴게소', 'http://koreatrail.net', '2027-03-30'],
@@ -820,6 +829,7 @@ const RACES = [
   ['2027-05-23', '새벽강변 국제마라톤', '서울', 'H|10K|5K', '1.25 접수 시작 · 2.26 마감', '여의도 한강 물빛광장', 'http://amarunsb.com/', '2027-02-26'],
   ['2027-05-23', '마스터즈 하프 마라톤', '서울', 'H|10K|5K', '5.23 마감', '뚝섬한강공원 수변무대', 'http://mastershalf.kr/', '2027-05-23'],
   ['2027-05-30', '백양산 숲길건강달리기', '부산', 'H|10K', '1.1 접수 시작 · 4.30 마감', '학생문화회관(성지곡)', 'http://www.bsama.co.kr/', '2027-04-30'],
+  ['2027-06-12', '제24회 빛고을울트라마라톤', '광주', '울트라|100K|50K', '1.1 접수 시작 · 5.12 마감', '전남광주통합특별시청 야외광장', 'http://gj100k.org', '2027-05-12'],
   ['2027-06-13', '제23회 영덕해변전국마라톤', '경북 영덕', 'H|10K|5K', '1.1 접수 시작 · 3.25 마감', '고래불해수욕장일원 해안도로', 'http://www.runmp.kr', '2027-03-25'],
   ['2027-07-18', '쿨밸리트레일레이스', '전북', '트레일', '3.1 접수 시작 · 5.31 마감', '장수종합경기장', 'http://rocknrun.kr', '2027-05-31'],
   ['2027-08-14', '장수 나이트 트레일', '전북', '트레일|38K', '', '장수종합경기장', 'http://rocknrun.kr', ''],
@@ -858,41 +868,7 @@ function loadCx() {
   }
 }
 loadCx();
-let DB = null, COL = null, dbState = 'wait';
-const pend = new Set(); let pendT;
-function persist(k) {
-  lsSet(k, S[k]);
-  pend.add(k); clearTimeout(pendT); pendT = setTimeout(flush, 500);
-}
-async function flush() {
-  if (!DB) return;
-  for (const k of [...pend]) {
-    pend.delete(k);
-    try { await DB.doc(COL + '/' + k).set({ k, j: JSON.stringify(S[k]), at: Date.now() }); }
-    catch (e) { pend.add(k); dbState = 'err'; setTimeout(flush, 5000); return; }
-  }
-}
-async function initDb() {
-  try {
-    if (!window.claude?.use) { dbState = 'local'; return; }
-    const [db, u] = await Promise.all([claude.use('db'), claude.use('user')]);
-    if (!db || !u) { dbState = 'local'; return; }
-    const id = await u.id();
-    if (!id) { dbState = 'local'; return; }
-    COL = 'data/users/' + id;
-    const snap = await db.collection(COL).get();
-    const remote = {};
-    for (const d of snap.docs) { const v = d.data(); if (v && v.k) remote[v.k] = v.j; }
-    for (const k in remote) { try { S[k] = JSON.parse(remote[k]); lsSet(k, S[k]); } catch (e) {} }
-    S.set = { rest: 90, fw: 0, ...(S.set || {}) };
-    loadCx();
-    DB = db; dbState = 'cloud';
-    if (!snap.metadata?.fromCache) for (const k in S) if (!(k in remote) && hasData(S[k])) pend.add(k);
-    flush();
-    renderAll();
-  } catch (e) { dbState = 'local'; }
-}
-const hasData = v => Array.isArray(v) ? v.length > 0 : v && typeof v === 'object' ? Object.keys(v).length > 0 : !!v;
+function persist(k) { lsSet(k, S[k]); }
 const logsOf = date => (S['lg-' + date.slice(0, 7)] || {})[date] || [];
 function setLogs(date, arr) {
   const k = 'lg-' + date.slice(0, 7);
@@ -906,75 +882,9 @@ function allLogs() {
   return out.sort((a, b) => b.d.localeCompare(a.d));
 }
 
-/* ============ 노션 마라톤 기록 ============ */
-const SOLO = true; // 단독(홈 화면) 버전은 build-standalone.ps1이 true로 바꿔요
-const NDS = '';
-let MCP = null, NR = lsGet('nr') || [], nState = 'wait', nAt = 0;
-function rowsOf(p) {
-  if (p == null) return null;
-  if (typeof p === 'string') { try { return rowsOf(JSON.parse(p)); } catch (e) { return null; } }
-  if (Array.isArray(p)) {
-    if (p.length && p.every(r => r && typeof r === 'object' && '이름' in r)) return p;
-    if (!p.length) return p;
-    for (const x of p) { const r = rowsOf(x); if (r) return r; }
-    return null;
-  }
-  if (typeof p === 'object') {
-    if (Array.isArray(p.results)) return rowsOf(p.results) || p.results;
-    for (const k of ['payload', 'structuredContent', 'content', 'text', 'result']) if (k in p) { const r = rowsOf(p[k]); if (r) return r; }
-  }
-  return null;
-}
-function cursorOf(p) {
-  if (typeof p === 'string') { try { return cursorOf(JSON.parse(p)); } catch (e) { return null; } }
-  if (Array.isArray(p)) { for (const x of p) { const c = cursorOf(x); if (c) return c; } return null; }
-  if (p && typeof p === 'object') { if (p.has_more && p.next_cursor) return p.next_cursor; for (const k of ['payload', 'structuredContent', 'content', 'text']) if (k in p) { const c = cursorOf(p[k]); if (c) return c; } }
-  return null;
-}
-const normN = r => {
-  let place = r['장소'];
-  try { if (typeof place === 'string' && place.startsWith('[')) place = JSON.parse(place).join(', '); } catch (e) {}
-  return { id: 'n:' + (r.url || r['이름']), src: 'n', name: String(r['이름'] || ''), d: String(r['date:날짜:start'] || r['날짜']?.start || r['날짜'] || '').slice(0, 10), km: Number(r['거리']) || 0, time: String(r['시간'] || ''), cad: r['케이던스'] ?? '', shoe: r['러닝화'] || '', place: Array.isArray(place) ? place.join(', ') : (place || ''), url: r['홈페이지'] || '', page: r.url || '' };
-};
-async function syncNotion(manual) {
-  if (!MCP) { if (manual) toast('노션 연결을 사용할 수 없어요'); return; }
-  nState = 'load'; renderRun(); renderSettings();
-  try {
-    let all = [], cur = null, guard = 0;
-    do {
-      const data = { mode: 'rows', data_source_url: 'collection://' + NDS, sort: [{ property: '날짜', direction: 'descending' }], limit: 100 };
-      if (cur) data.start_cursor = cur;
-      const res = await MCP.callTool('Notion', 'notion-query-data-sources', { data });
-      const p = res?.payload ?? res;
-      const rows = rowsOf(p);
-      if (!rows) throw new Error('응답을 읽지 못했어요');
-      all = all.concat(rows); cur = cursorOf(p);
-    } while (cur && ++guard < 10);
-    NR = all.map(normN).filter(r => r.d);
-    lsSet('nr', NR); nState = 'ok'; nAt = Date.now();
-    if (manual) toast(`노션에서 기록 ${NR.length}개를 불러왔어요`);
-  } catch (e) {
-    nState = 'err';
-    if (manual) toast('노션에서 불러오지 못했어요. 잠시 후 다시 시도해 주세요');
-  }
-  renderAll();
-}
-async function initNotion() {
-  try {
-    if (!window.claude?.use) { nState = 'off'; renderAll(); return; }
-    MCP = await claude.use('mcp');
-    if (!MCP) { nState = 'off'; renderAll(); return; }
-    syncNotion(false);
-  } catch (e) { nState = 'off'; renderAll(); }
-}
-async function saveToNotion(r) {
-  const props = { '이름': r.name, '거리': r.km || null, '시간': r.time || null, 'date:날짜:start': r.d, 'date:날짜:is_datetime': 0 };
-  if (r.cad) props['케이던스'] = Number(r.cad);
-  if (r.shoe) props['러닝화'] = r.shoe;
-  if (r.url) props['홈페이지'] = r.url;
-  if (r.place) props['장소'] = JSON.stringify(r.place.split(',').map(s => s.trim()).filter(Boolean));
-  await MCP.callTool('Notion', 'notion-create-pages', { parent: { type: 'data_source_id', data_source_id: NDS }, pages: [{ properties: props }] });
-}
+/* ============ 예전 노션 기록 사본 ============ */
+// Claude 아티팩트 버전(노션 연동)은 2026.12 삭제했어요. 그때 받아 둔 사본(wk.nr)이 남아 있으면 읽기만 해서 보여 줘요
+const NR = lsGet('nr') || [];
 
 /* ============ 계산 ============ */
 const tsec = t => { const p = String(t || '').trim().split(':').map(Number); if (!p.length || p.some(isNaN)) return 0; return p.length === 3 ? p[0] * 3600 + p[1] * 60 + p[2] : p.length === 2 ? p[0] * 60 + p[1] : p[0] * 60; };
@@ -1674,10 +1584,6 @@ function renderRun() {
     const PBD = [['10K', 10, .4], ['하프', 21.0975, .5]];
     const pbs = PBD.map(([l, km, tol]) => { const c = runs.filter(r => Math.abs(r.km - km) <= tol && tsec(r.time)); c.sort((a, b) => tsec(a.time) - tsec(b.time)); return [l, c[0]]; });
     let h = '';
-    if (SOLO) {}
-    else if (nState === 'off') h += `<div class="banner"><span>노션 연결을 쓸 수 없는 화면이에요. Claude 앱에서 열면 노션 '러닝(마라톤) 기록' DB를 불러와요.</span></div>`;
-    else if (nState === 'err') h += `<div class="banner"><span>노션에서 불러오지 못했어요${NR.length ? ' (저장된 사본 표시 중)' : ''}</span><button id="nRetry">다시 시도</button></div>`;
-    else h += `<div class="banner"><span>${nState === 'load' ? '노션에서 불러오는 중…' : `노션 기록 ${NR.length}개${nAt ? ' · 방금 동기화' : ''}`}</span><button id="nRetry">${nState === 'load' ? '' : '동기화'}</button></div>`;
     h += `<h2 class="sec">개인 최고 기록</h2><div class="pbs">${pbs.map(([l, r]) => r ? `<div class="pb"><small>${l}</small><b>${esc(r.time)}</b><span>${pace(r.km, r.time)}/km · ${r.d.slice(2).replace(/-/g, '.')}</span></div>` : `<div class="pb none"><small>${l}</small><b>도전 전</b><span>&nbsp;</span></div>`).join('')}</div>`;
     const y = String(new Date().getFullYear()), ys = runs.filter(r => r.d.startsWith(y));
     const shoes = {}; runs.forEach(r => { if (r.shoe) shoes[r.shoe] = (shoes[r.shoe] || 0) + (+r.km || 0); });
@@ -1688,9 +1594,7 @@ function renderRun() {
     if (Object.keys(shoes).length) h += `<div class="sub">러닝화별 대회 거리</div>` + Object.entries(shoes).sort((a, b) => b[1] - a[1]).map(([s, km]) => `<div class="bar"><span>${esc(s)}</span><div><i style="width:${km / sm * 100}%"></i></div><em>${km.toFixed(0)}km</em></div>`).join('');
     h += `<h2 class="sec">전체 기록 <small>${runs.length}개</small></h2>`;
     h += runs.map(r => `<button class="rec" data-run="${esc(r.id)}"><div><h4><span class="src ${r.src}"></span>${esc(r.name || '러닝')}</h4><p>${r.d.replace(/-/g, '.')} · ${r.km ? r.km + 'km' : ''}${r.place ? ' · ' + esc(r.place) : ''}${r.cad ? ' · ' + esc(r.cad) + 'spm' : ''}${r.ph?.cert ? ' · 기록증' : r.ph?.etc ? ' · 사진' : ''}</p></div><div><div class="t">${esc(r.time)}</div><div class="pc">${pace(r.km, r.time) ? pace(r.km, r.time) + '/km' : ''}</div></div></button>`).join('') || '<p class="empty">기록이 없어요</p>';
-    if (!SOLO) h += `<p class="note"><span class="src n"></span>노션 DB 기록 · <span class="src"></span>이 앱에서 남긴 기록</p>`;
     B.innerHTML = h;
-    if ($('#nRetry')) $('#nRetry').onclick = () => syncNotion(true);
   }
 }
 $('#runBody').addEventListener('click', e => {
@@ -1725,7 +1629,7 @@ function openRace(id) {
   <div id="rcDone"></div>`;
   if (RC.custom && r) h += `<button class="btn del" id="rcDel" style="margin-top:8px">직접 추가한 대회 삭제</button>`;
   $('#rcB').innerHTML = h;
-  const paintDone = () => { const d = $('#rcDone'); d.innerHTML = RC.st.st === 'done' ? `<button class="btn pri" id="rcRec">완주 기록 입력${MCP ? ' (노션 저장)' : ''}</button>` : ''; if ($('#rcRec')) $('#rcRec').onclick = () => { rcSave(true); const rr = raceById(RC.id); openRec(null, { name: rr?.n || '', d: rr?.d || todayKey(), km: { 풀: 42.195, 하프: 21.0975, '10K': 10, '5K': 5 }[(RC.st.ev || '').trim()] || '', notion: !!MCP }); }; };
+  const paintDone = () => { const d = $('#rcDone'); d.innerHTML = RC.st.st === 'done' ? `<button class="btn pri" id="rcRec">완주 기록 입력</button>` : ''; if ($('#rcRec')) $('#rcRec').onclick = () => { rcSave(true); const rr = raceById(RC.id); openRec(null, { name: rr?.n || '', d: rr?.d || todayKey(), km: { 풀: 42.195, 하프: 21.0975, '10K': 10, '5K': 5 }[(RC.st.ev || '').trim()] || ''}); }; };
   paintDone();
   $('#rcSt').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; RC.st.st = b.dataset.v; $('#rcSt').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); paintDone(); };
   if ($('#rcDel')) $('#rcDel').onclick = () => { const b = $('#rcDel'); if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '한 번 더 누르면 삭제돼요'; return; } S.cr = S.cr.filter(x => x.id !== RC.id); persist('cr'); const n = { ...S.rc }; delete n[RC.id]; S.rc = n; persist('rc'); $('#dRace').close(); renderAll(); };
@@ -1817,10 +1721,7 @@ function openRec(r, pre) {
   $('#rqT').textContent = r ? (isN ? '노션 기록' : '러닝 기록') : '러닝 기록 추가';
   for (const [f, el] of [['name', '#rqName'], ['d', '#rqDate'], ['km', '#rqKm'], ['time', '#rqTime'], ['cad', '#rqCad'], ['shoe', '#rqShoe'], ['place', '#rqPlace'], ['url', '#rqUrl']]) { $(el).value = RQ[f] ?? ''; $(el).disabled = isN; }
   $('#rqSave').hidden = isN;
-  $('#rqNotion').checked = !r && !!pre?.notion && !!MCP;
-  $('#rqNotion').disabled = !MCP || isN;
-  $('#rqNotion').closest('.lrow').hidden = !!r || SOLO;
-  $('#rqNote').innerHTML = SOLO && !isN ? '' : isN ? (RQ.page.startsWith('https://') ? `노션에 있는 기록이라 노션에서 고쳐요. <a class="lnk" href="${esc(RQ.page)}">노션에서 열기 →</a>` : '노션에 있는 기록이에요.') : !MCP ? '노션 연결은 Claude 앱에서 열었을 때 쓸 수 있어요.' : '대회 기록은 노션에 저장하면 기존 DB와 한곳에서 관리돼요. 훈련 러닝은 이 앱에만 남겨도 돼요.';
+  $('#rqNote').innerHTML = isN ? (String(RQ.page || '').startsWith('https://') ? `예전에 노션에서 가져온 기록이에요. <a class="lnk" href="${esc(RQ.page)}">노션에서 열기 →</a>` : '예전에 노션에서 가져온 기록이에요.') : '';
   $('#rqDel').hidden = !r || isN; $('#rqDel').dataset.sure = ''; $('#rqDel').textContent = '이 기록 삭제';
   $('#shoes').innerHTML = [...new Set(['호카 클리프톤10', '아식스 노바블라스트6', '써코니 엔돌핀 엘리트', ...allRuns().map(x => x.shoe).filter(Boolean)])].map(s => `<option value="${esc(s)}">`).join('');
   $('#rqPhW').hidden = isN;
@@ -1834,12 +1735,7 @@ $('#rqSave').onclick = async () => {
   const r = { id: RQ.id, name: $('#rqName').value.trim() || '러닝', d: $('#rqDate').value, km: +($('#rqKm').value.replace(',', '.')) || 0, time: $('#rqTime').value.trim(), cad: $('#rqCad').value.trim(), shoe: $('#rqShoe').value.trim(), place: $('#rqPlace').value.trim(), url: $('#rqUrl').value.trim() };
   if (!r.d) { toast('날짜를 넣어 주세요'); return; }
   const ph = await savePh(r.id); if (ph) r.ph = ph;
-  if ($('#rqNotion').checked && MCP) {
-    const b = $('#rqSave'); b.disabled = true; b.textContent = '저장 중';
-    try { await saveToNotion(r); toast('노션 DB에 저장했어요'); S.run = S.run.filter(x => x.id !== r.id); persist('run'); $('#dRec').close(); syncNotion(false); }
-    catch (e) { toast('노션 저장에 실패해서 이 앱에만 저장했어요'); S.run = [...S.run.filter(x => x.id !== r.id), r]; persist('run'); $('#dRec').close(); }
-    b.disabled = false; b.textContent = '저장';
-  } else { S.run = [...S.run.filter(x => x.id !== r.id), r]; persist('run'); $('#dRec').close(); toast('기록했어요'); }
+  S.run = [...S.run.filter(x => x.id !== r.id), r]; persist('run'); $('#dRec').close(); toast('기록했어요');
   renderAll(); if ($('#dDay').open) renderDay();
 };
 $('#rqDel').onclick = () => { const b = $('#rqDel'); if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '한 번 더 누르면 삭제돼요'; return; } S.run = S.run.filter(x => x.id !== RQ.id); persist('run'); delPh(RQ.id); $('#dRec').close(); renderAll(); if ($('#dDay').open) renderDay(); };
@@ -1847,12 +1743,8 @@ $('#rqDel').onclick = () => { const b = $('#rqDel'); if (b.dataset.sure !== '1')
 /* ============ 설정 ============ */
 function renderSettings() {
   $('#sRest').value = String(S.set.rest); $('#sFw').value = String(S.set.fw); $('#sSnd').checked = S.set.snd !== false;
-  $('#sDb').textContent = { cloud: 'Claude 계정에 저장 (기기 간 동기화)', local: '이 기기 브라우저에만 저장', err: '동기화 재시도 중', wait: '연결 중…' }[dbState];
-  $('#sNo').textContent = SOLO ? '단독 버전은 연결 안 됨' : { ok: `연결됨 · ${NR.length}개`, load: '불러오는 중…', err: '불러오기 실패', off: '이 화면에선 사용 불가', wait: '연결 중…' }[nState];
-  if (SOLO) $('#sDb').textContent = '이 아이폰에만 저장';
-  $('#sNo').closest('.lrow').hidden = SOLO;
-  $('#sFile').hidden = !SOLO;
-  $('#sNote').textContent = SOLO ? '기록은 이 아이폰에만 있어요. 폰을 바꾸거나 Safari 데이터를 지우면 사라지니 가끔 \'백업 파일 저장\'을 눌러 파일 앱에 보관하세요. 백업 내용을 붙여넣어 가져오면 지금 기록에 합쳐져요(같은 기록은 한 번만 들어가요). 기록증 사진은 \'백업 파일 저장\'에만 함께 들어가고, \'백업 복사\'에는 빠져요.' : '\'백업 복사\'를 누르면 운동·러닝·대회 기록과 노션 기록 사본까지 복사돼요. 단독 버전에 붙여넣어 옮길 수 있어요.';
+  $('#sDb').textContent = '이 아이폰에만 저장';
+  $('#sNote').textContent = '기록은 이 아이폰에만 있어요. 폰을 바꾸거나 Safari 데이터를 지우면 사라지니 가끔 \'백업 파일 저장\'을 눌러 파일 앱에 보관하세요. 백업 내용을 붙여넣어 가져오면 지금 기록에 합쳐져요(같은 기록은 한 번만 들어가요). 기록증 사진은 \'백업 파일 저장\'에만 함께 들어가고, \'백업 복사\'에는 빠져요.';
 }
 function backup() { const o = {}; for (const k in S) o[k] = S[k]; if (NR.length) o.nr = NR; o.v = 1; o.at = todayKey(); return JSON.stringify(o); }
 const toDataUrl = b => new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(b); });
@@ -1891,7 +1783,7 @@ function paintBackup() {
   const u = UI(), has = allLogs().length + S.run.length + S.rt.length > 0, tk = todayKey();
   const n = u.bk ? daysSince(u.bk) : null;
   if ($('#sBk')) $('#sBk').textContent = n == null ? '아직 없음' : n === 0 ? '오늘' : `${n}일 전 (${u.bk.slice(5).replace('-', '.')})`;
-  const due = SOLO && has && (n == null || n >= 30) && !(u.snz && u.snz > tk);
+  const due = has && (n == null || n >= 30) && !(u.snz && u.snz > tk);
   const tip = !due && u.tipOff !== tk ? partTip() : null;
   $('#bkBan').hidden = !due && !tip;
   if (due) {
@@ -1940,7 +1832,7 @@ function importBackup(raw) {
   if (Array.isArray(o.cr)) { S.cr = byId(S.cr, o.cr); persist('cr'); }
   if (Array.isArray(o.cx)) { S.cx = byId(S.cx, o.cx); persist('cx'); loadCx(); }
   if (o.rc && typeof o.rc === 'object') { S.rc = { ...S.rc, ...o.rc }; persist('rc'); }
-  const runs = [...(Array.isArray(o.run) ? o.run : []), ...(SOLO && Array.isArray(o.nr) ? o.nr.map(r => ({ ...r, src: 'l' })) : [])];
+  const runs = [...(Array.isArray(o.run) ? o.run : []), ...(Array.isArray(o.nr) ? o.nr.map(r => ({ ...r, src: 'l' })) : [])];
   if (runs.length) { S.run = byId(S.run, runs.filter(r => r && r.d)); persist('run'); n += runs.length; }
   for (const k in o) if (/^lg-\d{4}-\d{2}$/.test(k) && o[k] && typeof o[k] === 'object') {
     const m = { ...(S[k] || {}) };
@@ -1966,11 +1858,8 @@ $('#sCopy').onclick = async () => { try { await navigator.clipboard.writeText(ba
 function renderAll() { renderCal(); renderEx(); renderRun(); renderHeader(); paintBackup(); }
 showTab(location.hash.slice(1) || 'calendar');
 renderAll();
-if (SOLO) {
-  dbState = 'local'; nState = 'off'; renderAll();
-  try { navigator.storage?.persist?.(); } catch (e) {}
-  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
-} else { initDb(); initNotion(); }
+try { navigator.storage?.persist?.(); } catch (e) {}
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 </script>
 </body>

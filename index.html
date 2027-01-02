@@ -386,6 +386,20 @@ dialog:focus,dialog:focus-visible{outline:none}
 .hchart .cur{stroke:var(--mute);stroke-width:1}
 #hTip{position:absolute;top:-4px;transform:translateX(-50%);background:var(--ink);color:var(--bg);font-size:12px;font-weight:600;padding:3px 8px;border-radius:8px;white-space:nowrap;pointer-events:none}
 .hseg{display:inline-flex;margin-left:6px;vertical-align:1px}.hseg button{height:24px;padding:0 9px;font-size:12px}
+.stepper{display:flex;align-items:center;justify-content:center;gap:18px;margin:14px 0 2px}
+.stepper button{width:48px;height:48px;border-radius:24px;background:var(--cell);font-size:24px;font-weight:600}
+.stepper b{font-size:26px;min-width:150px;text-align:center;font-variant-numeric:tabular-nums}
+#glList{max-height:260px;overflow-y:auto}
+.glex{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;text-align:left;padding:11px 6px;border-bottom:1px solid var(--line);font-size:15px}
+.glex small{color:var(--mute);flex:none}
+.glex[aria-pressed=true]{background:var(--cell);border-radius:10px;font-weight:800}
+.goal{display:block;width:100%;text-align:left;background:var(--panel);border-radius:18px;padding:14px 16px;margin-bottom:8px;box-shadow:inset 0 0 0 1px var(--line)}
+.goal h4{margin:0;font-size:16px;display:flex;justify-content:space-between;gap:8px}
+.goal h4 em{font-style:normal;font-size:13px;font-weight:700;color:var(--mute);white-space:nowrap}
+.goal.due h4 em{color:var(--acc)}
+.goal p{margin:4px 0 0;font-size:13px;color:var(--mute)}
+.goal .gbar{display:flex;gap:4px;margin-top:10px}.goal .gbar i{flex:1;height:8px;border-radius:4px;background:var(--cell)}.goal .gbar i.on{background:var(--acc)}
+.lnk2{color:var(--acc);font-weight:700;font-size:12px}
 </style>
 </head>
 <body>
@@ -410,8 +424,9 @@ dialog:focus,dialog:focus-visible{outline:none}
     <div class="legend" id="legend"></div>
   </section>
   <section class="view" id="v-ex" hidden>
-    <div class="seg" id="exSeg" style="margin-top:6px"><button data-v="lib" aria-pressed="true">루틴·사전</button><button data-v="stat" aria-pressed="false">통계</button></div>
+    <div class="seg" id="exSeg" style="margin-top:6px"><button data-v="lib" aria-pressed="true">루틴·사전</button><button data-v="stat" aria-pressed="false">통계</button><button data-v="goal" aria-pressed="false">목표</button></div>
     <div id="exStat" hidden></div>
+    <div id="exGoal" hidden></div>
     <div id="exLib">
     <h2 class="sec">내 루틴 <small id="rtCount"></small></h2>
     <div id="rtList"></div>
@@ -462,6 +477,23 @@ dialog:focus,dialog:focus-visible{outline:none}
     <div class="chips" id="pkGear"></div>
     <div class="chips" id="pkParts" style="padding-top:2px"></div>
     <div id="pkList"></div>
+  </div>
+</dialog>
+
+<dialog id="dGoal">
+  <div class="dh"><button class="l" data-close>취소</button><h2 id="glT">목표 추가</h2><button class="r" id="glSave">저장</button></div>
+  <div class="body">
+    <div class="seg" id="glType"><button data-t="part">부위별</button><button data-t="ex">운동별</button></div>
+    <div class="chips" id="glParts" style="flex-wrap:wrap"></div>
+    <div id="glExW">
+      <div class="search" style="margin-top:10px"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="glQ" type="search" placeholder="운동 검색" autocomplete="off"></div>
+      <div id="glList"></div>
+    </div>
+    <div class="sub">기준</div>
+    <div class="seg" id="glMode"><button data-m="week">주 N회</button><button data-m="every">N일에 한 번</button></div>
+    <div class="stepper"><button id="glMinus" aria-label="줄이기">−</button><b id="glN"></b><button id="glPlus" aria-label="늘리기">+</button></div>
+    <p class="note" id="glNote" style="text-align:center"></p>
+    <button class="btn del" id="glDel" style="margin-top:8px">이 목표 삭제</button>
   </div>
 </dialog>
 
@@ -857,7 +889,7 @@ const dname = k => DN[k] || k;
 
 /* ============ 저장소 (클라우드 db + 이 기기 사본) ============ */
 // 키: rt(루틴) run(러닝 기록) rc(대회 상태) cr(직접 추가 대회) cx(직접 추가 운동) set(설정) lg-YYYY-MM(월별 운동 기록)
-const S = { rt: [], run: [], rc: {}, cr: [], set: { rest: 90, fw: 0 } };
+const S = { rt: [], run: [], rc: {}, cr: [], goals: [], set: { rest: 90, fw: 0 } };
 const lsGet = k => { try { const v = localStorage.getItem('wk.' + k); return v ? JSON.parse(v) : null; } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem('wk.' + k, JSON.stringify(v)); } catch (e) {} };
 try {
@@ -1256,12 +1288,18 @@ function renderEx() {
   $('#exCount').textContent = list.length + '개';
   $('#exList').innerHTML = exRows(list, false);
   if (exSeg === 'stat') renderStat();
+  if (exSeg === 'goal') renderGoals();
 }
 $('#exQ').oninput = () => renderEx();
 
 /* ============ 운동 통계 ============ */
 let exSeg = 'lib', stDays = 14, stSel = '';
-$('#exSeg').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; exSeg = b.dataset.v; $('#exSeg').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); $('#exLib').hidden = exSeg !== 'lib'; $('#exStat').hidden = exSeg !== 'stat'; if (exSeg === 'stat') renderStat(); };
+$('#exSeg').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; exSeg = b.dataset.v; $('#exSeg').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); paintExSeg(); };
+function paintExSeg() {
+  $('#exSeg').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === exSeg));
+  $('#exLib').hidden = exSeg !== 'lib'; $('#exStat').hidden = exSeg !== 'stat'; $('#exGoal').hidden = exSeg !== 'goal';
+  if (exSeg === 'stat') renderStat(); if (exSeg === 'goal') renderGoals();
+}
 // 기간(오늘부터 거꾸로 days일, back만큼 앞의 기간) 동안 부위별 세트·운동한 날, 운동별 세트
 function statOf(days, back = 0) {
   const end = new Date(parseKey(todayKey()).getTime() - back * days * 864e5), start = new Date(end.getTime() - (days - 1) * 864e5);
@@ -1791,12 +1829,114 @@ function partTip() {
   if (weak.length) h += `<br><small style="color:var(--mute)">최근 4주 ${weak.slice(0, 2).map(tag).join('')} ${mn}회로 가장 적어요</small>`;
   return { h, part: next };
 }
+/* ============ 운동 목표 (wk.goals) ============ */
+// {id, t:'part'|'ex', key:부위 이름|운동 id, mode:'week'(주 n회)|'every'(n일에 한 번), n}. 횟수는 '한 날' 기준
+const goalName = g => g.t === 'part' ? g.key : EX[g.key]?.n || '지운 운동';
+const goalRule = g => g.mode === 'week' ? `주 ${g.n}회` : g.n === 1 ? '매일' : `${g.n}일에 한 번`;
+const goalTag = g => g.t === 'part' ? `<span class="tag" style="--c:${PARTS[g.key]};margin:0 2px">${g.key}</span>` : `<b>${esc(goalName(g))}</b>`;
+function goalState(g) {
+  const tk = todayKey(), days = new Set();
+  for (const { d, s } of allLogs()) if (d <= tk && s.items.some(it => g.t === 'part' ? EX[it.ex]?.p === g.key : it.ex === g.key)) days.add(d);
+  const last = [...days].sort().pop() || '', since = last ? daysSince(last) : null, today = days.has(tk);
+  if (g.mode === 'week') {
+    const now = parseKey(tk), passed = (now.getDay() - S.set.fw + 7) % 7;
+    const from = keyOf(new Date(now.getFullYear(), now.getMonth(), now.getDate() - passed));
+    const done = [...days].filter(d => d >= from).length, remain = Math.max(0, g.n - done), left = 7 - passed - (today ? 1 : 0);
+    // 급한 정도: 남은 횟수 / 남은 날 (1 이상이면 매일 해야 채울 수 있어요)
+    return { g, done, remain, last, since, today, due: remain > 0 && !today, score: remain / Math.max(1, left), late: remain > left };
+  }
+  const due = since == null || since >= g.n;
+  return { g, last, since, today, due, next: due ? 0 : g.n - since, score: due ? 1 + (since == null ? 0 : (since - g.n) / g.n) : since / g.n / 2 };
+}
+const goalAgo = x => x.since == null ? '아직 기록 없음' : x.since === 0 ? '오늘 했어요' : `마지막 ${x.since}일 전`;
+const goalProg = x => x.g.mode === 'week' ? `이번 주 ${x.done}/${x.g.n}회` : `${goalRule(x.g)} · ${goalAgo(x)}`;
+const goalStates = () => (S.goals || []).filter(g => g.t === 'part' ? PARTS[g.key] : EX[g.key]).map(goalState);
+function goalTip() {
+  const all = goalStates(); if (!all.length) return null;
+  const due = all.filter(x => x.due).sort((a, b) => b.score - a.score);
+  if (due.length) {
+    const x = due[0];
+    let h = `오늘은 ${goalTag(x.g)} ${x.g.t === 'part' ? '차례예요' : '할 때예요'} · ${goalProg(x)}`;
+    if (due.length > 1) h += `<br><small style="color:var(--mute)">그 밖에 ${due.slice(1, 3).map(y => esc(goalName(y.g))).join(', ')}${due.length > 3 ? ` 외 ${due.length - 3}개` : ''}</small>`;
+    return { h, goal: x.g };
+  }
+  const weekly = all.filter(x => x.g.mode === 'week');
+  if (weekly.length === all.length && weekly.every(x => !x.remain)) return { h: '이번 주 목표를 모두 채웠어요 👏' };
+  const soon = all.filter(x => x.g.mode === 'every' && !x.today).sort((a, b) => a.next - b.next)[0];
+  return { h: `오늘 할 목표는 없어요 👍${soon ? `<br><small style="color:var(--mute)">다음은 ${esc(goalName(soon.g))} · ${soon.next}일 뒤</small>` : ''}` };
+}
+function startGoal(g) {
+  openEditor('session', null, todayKey());
+  setTimeout(() => g.t === 'part' ? openPick(g.key) : addEx(g.key), 50);
+}
+function showGoals() { exSeg = 'goal'; showTab('workout'); paintExSeg(); window.scrollTo(0, 0); }
+function renderGoals() {
+  const all = goalStates();
+  let h = `<button class="btn pri" id="goalAdd" style="margin:14px 0 12px">${ICON.plus}목표 추가</button>`;
+  h += all.map(x => {
+    const g = x.g;
+    const state = g.mode === 'week' ? (!x.remain ? '달성' : x.today ? `${x.remain}회 남음` : x.late ? `${x.remain}회 남음 · 빠듯해요` : `${x.remain}회 남음`) : x.due ? '오늘 할 차례' : `${x.next}일 뒤`;
+    const bar = g.mode === 'week' ? `<div class="gbar">${Array.from({ length: g.n }, (_, i) => `<i class="${i < x.done ? 'on' : ''}"></i>`).join('')}</div>` : '';
+    return `<button class="goal${x.due ? ' due' : ''}" data-goal="${esc(g.id)}"><h4><span>${goalTag(g)}</span><em>${state}</em></h4><p>${g.mode === 'week' ? `${goalRule(g)} · 이번 주 ${x.done}회 · ${goalAgo(x)}` : goalProg(x)}</p>${bar}</button>`;
+  }).join('') || '<p class="empty">목표를 정하면 달력 위 알림이 목표 기준으로 나와요<br>예: 하체 주 2회, 케틀벨 스윙 3일에 한 번</p>';
+  if (all.length) h += '<p class="note">하루에 여러 세트를 해도 1회로 세요. 눌러서 고치거나 지울 수 있어요.</p>';
+  $('#exGoal').innerHTML = h;
+}
+let GL = null;
+function openGoal(id) {
+  const g = (S.goals || []).find(x => x.id === id);
+  GL = g ? { ...g } : { id: '', t: 'part', key: '', mode: 'week', n: 2 };
+  $('#glT').textContent = g ? '목표 고치기' : '목표 추가';
+  $('#glDel').hidden = !g; $('#glDel').dataset.sure = ''; $('#glDel').textContent = '이 목표 삭제';
+  $('#glQ').value = '';
+  paintGoal(); $('#dGoal').showModal();
+}
+function paintGoal() {
+  $('#glType').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === GL.t));
+  $('#glMode').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === GL.mode));
+  $('#glParts').hidden = GL.t !== 'part'; $('#glExW').hidden = GL.t !== 'ex';
+  $('#glParts').innerHTML = [...MAIN_PARTS, '전신', '유산소'].map(p => `<button data-p="${p}" aria-pressed="${GL.key === p}">${p}</button>`).join('');
+  paintGoalList();
+  $('#glN').textContent = GL.mode === 'week' ? `주 ${GL.n}회` : goalRule(GL);
+  $('#glNote').textContent = GL.mode === 'week' ? '한 주에 이 횟수만큼 하는 게 목표예요' : '마지막으로 한 날부터 이 날짜가 지나면 알려 드려요';
+}
+function paintGoalList() {
+  if (GL.t !== 'ex') return;
+  const q = $('#glQ').value;
+  // 검색 전에는 고른 운동과 전에 한 운동을 먼저 보여 줘요
+  const done = [...new Set(allLogs().flatMap(x => x.s.items.map(it => it.ex)))];
+  const rank = e => e.id === GL.key ? -1 : done.includes(e.id) ? done.indexOf(e.id) : 1e6;
+  $('#glList').innerHTML = exFilter(q, '', '').sort((a, b) => rank(a) - rank(b)).map(e => `<button class="glex" data-ex="${e.id}" aria-pressed="${GL.key === e.id}"><span>${esc(e.n)}</span><small>${e.p}</small></button>`).join('') || '<p class="empty">찾는 운동이 없어요</p>';
+}
+$('#glType').onclick = e => { const b = e.target.closest('[data-t]'); if (b && GL.t !== b.dataset.t) { GL.t = b.dataset.t; GL.key = ''; paintGoal(); } };
+$('#glParts').onclick = e => { const b = e.target.closest('[data-p]'); if (b) { GL.key = b.dataset.p; paintGoal(); } };
+$('#glList').onclick = e => { const b = e.target.closest('[data-ex]'); if (b) { GL.key = b.dataset.ex; $('#glList').querySelectorAll('.glex').forEach(x => x.setAttribute('aria-pressed', x === b)); } };
+$('#glQ').oninput = paintGoalList;
+$('#glMode').onclick = e => { const b = e.target.closest('[data-m]'); if (b && GL.mode !== b.dataset.m) { GL.mode = b.dataset.m; GL.n = GL.mode === 'week' ? 2 : 3; paintGoal(); } };
+const stepGoal = d => { GL.n = Math.min(GL.mode === 'week' ? 7 : 30, Math.max(1, GL.n + d)); paintGoal(); };
+$('#glMinus').onclick = () => stepGoal(-1);
+$('#glPlus').onclick = () => stepGoal(1);
+function saveGoals(list, msg) { S.goals = list; persist('goals'); setUI({ tipOff: '' }); $('#dGoal').close(); renderGoals(); paintBackup(); toast(msg); }
+$('#glSave').onclick = () => {
+  if (!GL.key) { toast(GL.t === 'part' ? '부위를 골라 주세요' : '운동을 골라 주세요'); return; }
+  const list = S.goals || [], same = list.find(x => x.t === GL.t && x.key === GL.key && x.id !== GL.id);
+  const g = { id: GL.id || same?.id || 'g' + uid(), t: GL.t, key: GL.key, mode: GL.mode, n: GL.n };
+  // 같은 부위·운동 목표는 하나만
+  const rest = list.filter(x => x.id !== g.id && !(x.t === g.t && x.key === g.key));
+  const i = list.findIndex(x => x.id === g.id);
+  rest.splice(i < 0 ? rest.length : i, 0, g);
+  saveGoals(rest, '목표를 저장했어요');
+};
+$('#glDel').onclick = () => { const b = $('#glDel'); if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '한 번 더 누르면 삭제돼요'; return; } saveGoals((S.goals || []).filter(x => x.id !== GL.id), '목표를 지웠어요'); };
+$('#exGoal').onclick = e => { if (e.target.closest('#goalAdd')) return openGoal(); const b = e.target.closest('[data-goal]'); if (b) openGoal(b.dataset.goal); };
+
 function paintBackup() {
   const u = UI(), has = allLogs().length + S.run.length + S.rt.length > 0, tk = todayKey();
   const n = u.bk ? daysSince(u.bk) : null;
   if ($('#sBk')) $('#sBk').textContent = n == null ? '아직 없음' : n === 0 ? '오늘' : `${n}일 전 (${u.bk.slice(5).replace('-', '.')})`;
   const due = has && (n == null || n >= 30) && !(u.snz && u.snz > tk);
-  const tip = !due && u.tipOff !== tk ? partTip() : null;
+  const goal = !due && u.tipOff !== tk ? goalTip() : null;
+  const tip = goal || (!due && u.tipOff !== tk && !(S.goals || []).length ? partTip() : null);
   $('#bkBan').hidden = !due && !tip;
   if (due) {
     $('#bkTxt').textContent = n == null ? '아직 백업한 적이 없어요. 파일로 보관해 두세요' : `마지막 백업이 ${n}일 전이에요. 파일로 보관해 두세요`;
@@ -1804,10 +1944,12 @@ function paintBackup() {
     $('#bkLater').onclick = () => { const d = parseKey(tk); d.setDate(d.getDate() + 7); setUI({ snz: keyOf(d) }); paintBackup(); };
     $('#bkNow').onclick = () => saveBackupFile();
   } else if (tip) {
-    $('#bkTxt').innerHTML = tip.h;
-    $('#bkBtns').innerHTML = '<button id="tipOff" style="color:var(--mute)">닫기</button><button id="tipGo">운동 시작</button>';
+    const go = goal ? goal.goal : { t: 'part', key: tip.part };
+    $('#bkTxt').innerHTML = tip.h + (goal ? '' : '<br><button class="lnk2" id="tipSet">목표 정하기 →</button>');
+    $('#bkBtns').innerHTML = `<button id="tipOff" style="color:var(--mute)">닫기</button><button id="tipGo">${go ? '운동 시작' : '목표 보기'}</button>`;
     $('#tipOff').onclick = () => { setUI({ tipOff: tk }); paintBackup(); };
-    $('#tipGo').onclick = () => { openEditor('session', null, tk); setTimeout(() => openPick(tip.part), 50); };
+    $('#tipGo').onclick = () => go ? startGoal(go) : showGoals();
+    if ($('#tipSet')) $('#tipSet').onclick = () => { showGoals(); openGoal(); };
   }
 }
 $('#sFile').onclick = () => saveBackupFile();
@@ -1843,6 +1985,7 @@ function importBackup(raw) {
   if (Array.isArray(o.rt)) { S.rt = byId(S.rt, o.rt); persist('rt'); n += o.rt.length; }
   if (Array.isArray(o.cr)) { S.cr = byId(S.cr, o.cr); persist('cr'); }
   if (Array.isArray(o.cx)) { S.cx = byId(S.cx, o.cx); persist('cx'); loadCx(); }
+  if (Array.isArray(o.goals)) { S.goals = byId(S.goals, o.goals); persist('goals'); }
   if (o.rc && typeof o.rc === 'object') { S.rc = { ...S.rc, ...o.rc }; persist('rc'); }
   const runs = [...(Array.isArray(o.run) ? o.run : []), ...(Array.isArray(o.nr) ? o.nr.map(r => ({ ...r, src: 'l' })) : [])];
   if (runs.length) { S.run = byId(S.run, runs.filter(r => r && r.d)); persist('run'); n += runs.length; }

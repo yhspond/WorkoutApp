@@ -71,6 +71,23 @@ async function run(browser, scheme) {
   check((await p.locator('#exStat .bodymap svg').first().boundingBox()).width > 80, '사람 모양 크기');
   if (await p.locator('#exStat .trow').count()) { await p.locator('#exStat .trow').first().click(); await p.waitForTimeout(200); check(await p.locator('#hChart svg').count() === 1, '운동별 그래프'); await p.click('#dInfo [data-close]'); }
   await p.locator('#exSeg [data-v="lib"]').click();
+  // 운동 목표: 부위 목표·운동 목표 추가 → 달력 알림이 목표 기준 → 삭제
+  await p.click('#tabs [data-t=workout]'); await p.locator('#exSeg [data-v="goal"]').click(); await p.click('#goalAdd');
+  await p.click('#glParts [data-p="등"]'); await p.click('#glPlus'); await p.click('#glSave'); await p.waitForTimeout(150);
+  check(await p.locator('#exGoal .goal').count() === 1 && /주 3회/.test(await p.textContent('#exGoal .goal')), '부위 목표 추가');
+  await p.click('#goalAdd'); await p.click('#glType [data-t="ex"]'); await p.fill('#glQ', '케틀벨 스윙'); await p.locator('#glList .glex').first().click();
+  await p.click('#glMode [data-m="every"]'); await p.click('#glSave'); await p.waitForTimeout(150);
+  check(await p.locator('#exGoal .goal').count() === 2, '운동 목표 추가');
+  await p.click('#tabs [data-t=calendar]'); await p.waitForTimeout(150);
+  check(/등|케틀벨 스윙/.test(await p.textContent('#bkTxt')), '알림이 목표 기준');
+  await p.click('#tipGo'); await p.waitForTimeout(300);
+  check(await p.evaluate(() => document.querySelector('#dEd').open), '알림에서 운동 시작');
+  if (await p.evaluate(() => document.querySelector('#dPick').open)) await p.click('#dPick [data-close]');
+  await p.click('#edCancel');
+  await p.click('#tabs [data-t=workout]');
+  for (let i = 0; i < 2; i++) { await p.locator('#exGoal .goal').first().click(); await p.click('#glDel'); await p.click('#glDel'); await p.waitForTimeout(150); }
+  check(await p.locator('#exGoal .goal').count() === 0, '목표 삭제');
+  await p.locator('#exSeg [data-v="lib"]').click();
   // 러닝: 대회 목록, 업데이트 날짜, 대회 창, 기록 추가
   await p.click('#tabs [data-t=running]'); await p.waitForTimeout(150);
   check(/최근 업데이트 \d{4}\.\d\d\.\d\d/.test(await p.locator('#runBody .note').first().textContent()), '대회 목록 업데이트 날짜');
